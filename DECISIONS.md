@@ -12,12 +12,12 @@ Mise en Science is a fully local RAG assistant that answers cooking questions wi
 
 ## 2. Dates
 
-| What | When |
-|---|---|
-| Internal target: everything submitted | Sun 12/6, night |
-| Code freeze | Sun 12/6, noon |
+| What                                          | When               |
+| --------------------------------------------- | ------------------ |
+| Internal target: everything submitted         | Sun 12/6, night    |
+| Code freeze                                   | Sun 12/6, noon     |
 | Gradescope deadline (one submission per team) | Mon 12/7, 12:00 pm |
-| Live grading (endpoint must be up) | Mon 12/7, 4–7 pm |
+| Live grading (endpoint must be up)            | Mon 12/7, 4–7 pm   |
 
 ## 3. Hard requirements (from the project page)
 
@@ -38,24 +38,24 @@ Mise en Science is a fully local RAG assistant that answers cooking questions wi
 
 **Four pillars:** Salt & Water (brining, marinating, pickling) · Heat & Protein (Maillard, searing, doneness) · Doughs (hydration, gluten, fermentation) · Emulsions & Stocks (pan sauces, mayonnaise, gelatin-rich broths).
 
-| Level | Contents |
-|---|---|
-| **MVP (must)** | Ingest + chunk with metadata; hybrid retrieval (BM25 + dense); local LLM answer with `[n]` citations; programmatic number verifier; source-authority badges; Streamlit UI; Docker Compose; GCP endpoint |
-| **Add-ons (if time)** | Cross-encoder reranker; conflict flag; ratio calculator; humor slider |
-| **Out of scope** | Training or fine-tuning; non-English Q&A; copyrighted books; any hosted LLM API; agent frameworks / graph orchestration (this is a fixed pipeline, not an agent) |
+| Level                 | Contents                                                                                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MVP (must)**        | Ingest + chunk with metadata; hybrid retrieval (BM25 + dense); local LLM answer with `[n]` citations; programmatic number verifier; source-authority badges; Streamlit UI; Docker Compose; GCP endpoint |
+| **Add-ons (if time)** | Cross-encoder reranker; conflict flag; ratio calculator; humor slider                                                                                                                                   |
+| **Out of scope**      | Training or fine-tuning; non-English Q&A; copyrighted books; any hosted LLM API; agent frameworks / graph orchestration (this is a fixed pipeline, not an agent)                                        |
 
 **Cut order if behind:** humor → conflict flag → calculator → reranker.
 **Never cut:** citations, number verifier, evaluation, deployment.
 
 ## 5. Karl's feedback → decisions
 
-| Karl said | Decision |
-|---|---|
-| 8B quantized models ignore prompt-only guardrails | Enforce in code: regex every number in the answer and require it to appear in a retrieved chunk or calculator output; otherwise flag it |
-| MVP first; rewrite + rerank + 2 passes may breach 10 s; check VRAM | No query-rewrite LLM call in the MVP; humor (if any) inside the same generation call; stream tokens; measure VRAM on the GCP GPU on day 1 |
-| Show source authority when flagging conflicts | Every chunk has `source_type`; UI badge per citation: Official > Peer-reviewed > Community; safety questions must cite an Official source |
-| Data plan LGTM (~1,000 papers, ~15–25k passages + Seasoned Advice + USDA/FDA) | Data scale fixed at that level; scaling up is optional, not required |
-| Pitch is 1 minute | Slide and rehearsal target 1 minute |
+| Karl said                                                                     | Decision                                                                                                                                  |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 8B quantized models ignore prompt-only guardrails                             | Enforce in code: regex every number in the answer and require it to appear in a retrieved chunk or calculator output; otherwise flag it   |
+| MVP first; rewrite + rerank + 2 passes may breach 10 s; check VRAM            | No query-rewrite LLM call in the MVP; humor (if any) inside the same generation call; stream tokens; measure VRAM on the GCP GPU on day 1 |
+| Show source authority when flagging conflicts                                 | Every chunk has `source_type`; UI badge per citation: Official > Peer-reviewed > Community; safety questions must cite an Official source |
+| Data plan LGTM (~1,000 papers, ~15–25k passages + Seasoned Advice + USDA/FDA) | Data scale fixed at that level; scaling up is optional, not required                                                                      |
+| Pitch is 1 minute                                                             | Slide and rehearsal target 1 minute                                                                                                       |
 
 ## 6. Architecture
 
@@ -65,25 +65,27 @@ ONLINE (per question):  Streamlit → hybrid retrieval (BM25 + dense, RRF → to
                         → [add-on] rerank to top 5 → Qwen3-8B (4-bit, Ollama) → number verifier → UI
 ```
 
-| Component | Choice | Why |
-|---|---|---|
-| Embeddings | `bge-base-en-v1.5` (768-dim) | Small, strong English retrieval, local |
-| Keyword search | BM25 | Exact terms ("Maillard", "trimethylamine") |
-| Merge | Reciprocal rank fusion (RRF), own code | Simple, explainable in the writeup |
-| Vector DB | Qdrant (Docker) | Separate service; scaling story |
-| Reranker (add-on) | `bge-reranker-base`, top 20 → 5 | Accurate, run only on candidates |
-| Generator | Qwen3-8B, 4-bit, Ollama | Fits one GPU; vLLM = scaling path |
-| Orchestration | Plain Python; LangChain allowed selectively (splitters, Qdrant client, Ollama calls) | Keep merge, citation mapping, and the verifier in our own code |
-| UI | Streamlit | Course default |
-| Deploy | Docker Compose (app + qdrant + ollama) on a GCP L4 VM (us-central1) with static IP `34.55.1.116` | Public endpoint for grading |
+| Component         | Choice                                                                                           | Why                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Embeddings        | `bge-base-en-v1.5` (768-dim)                                                                     | Small, strong English retrieval, local                         |
+| Keyword search    | BM25                                                                                             | Exact terms ("Maillard", "trimethylamine")                     |
+| Merge             | Reciprocal rank fusion (RRF), own code                                                           | Simple, explainable in the writeup                             |
+| Vector DB         | Qdrant (Docker)                                                                                  | Separate service; scaling story                                |
+| Reranker (add-on) | `bge-reranker-base`, top 20 → 5                                                                  | Accurate, run only on candidates                               |
+| Generator         | Qwen3-8B, 4-bit, Ollama                                                                          | Fits one GPU; vLLM = scaling path                              |
+| Orchestration     | Plain Python; LangChain allowed selectively (splitters, Qdrant client, Ollama calls)             | Keep merge, citation mapping, and the verifier in our own code |
+| UI                | Streamlit                                                                                        | Course default                                                 |
+| Deploy            | Docker Compose (app + qdrant + ollama) on a GCP L4 VM (us-central1) with static IP `34.55.1.116` | Public endpoint for grading                                    |
 
 ## 7. Data
 
-| Source | Role | Target scale | `source_type` | License |
-|---|---|---|---|---|
-| Europe PMC open-access full text (REST API, `OPEN_ACCESS:Y AND HAS_FT:Y`, JATS XML) | Mechanisms, measured ratios | ~1,000 papers (~250 per pillar) → ~15–25k passages (approved by Karl); ~3,000 only if time | `peer_reviewed` | Per article (CC BY family); store it |
-| Seasoned Advice (Cooking Stack Exchange data dump, `Posts.xml`) | Kitchen language ↔ science | All posts (tens of thousands) | `community` | CC BY-SA 4.0, attribution |
-| USDA FSIS / FDA pages (manual URL list) | Safe temperatures, curing, canning | Dozens of pages | `official` | Public domain |
+| Source                                                                                                                           | Role                               | Target scale                                                                               | `source_type`   | License                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------ | --------------- | ----------------------------------------------------------------------------------------- |
+| Europe PMC open-access full text (REST API, `OPEN_ACCESS:Y AND HAS_FT:Y`, JATS XML)                                              | Mechanisms, measured ratios        | ~1,000 papers (~250 per pillar) → ~15–25k passages (approved by Karl); ~3,000 only if time | `peer_reviewed` | Per article (CC BY family); store it                                                      |
+| Seasoned Advice (Cooking Stack Exchange data dump, `Posts.xml`; community archive.org mirror, snapshot `stackexchange_20251231`) | Kitchen language ↔ science         | All answered questions; one question + top answers per chunk (≤ ~28k chunks)               | `community`     | Per post (CC BY-SA, version varies by post date); read from `ContentLicense`; attribution |
+| USDA FSIS / FDA pages (manual URL list)                                                                                          | Safe temperatures, curing, canning | Dozens of pages                                                                            | `official`      | Public domain                                                                             |
+
+Seasoned Advice snapshot 2025-12-31: 94,694 rows (28,069 questions, 65,983 answers). Downloaded by `ingest/download_seasoned_advice.sh`.
 
 **Raw Europe PMC hits (Nov 9, draft queries, before food filters):** Salt 1,724 · Protein 3,353 · Dough 8,931 · Emulsions 22,023. The last two are noisy (celiac papers; lab "broth"/"stock solution").
 
@@ -138,24 +140,24 @@ mise-en-science/
 
 ## 10. Roles and timeline
 
-| Role | Owner | Owns |
-|---|---|---|
-| Core NLP | Zichen | Retrieval, generation, verifier, add-ons; writeup Intro / Approach / Conclusions; the slide |
-| Data & Eval | TBD | Eval set, eval script, EDA figures, data hosting; writeup Data / Results |
-| Infra & App | TBD | Streamlit, Docker Compose, GCP VM, Ollama serving, latency logging, README; writeup Deployment |
-| Everyone | — | ~25 gold questions each; demo |
+| Role        | Owner  | Owns                                                                                           |
+| ----------- | ------ | ---------------------------------------------------------------------------------------------- |
+| Core NLP    | Zichen | Retrieval, generation, verifier, add-ons; writeup Intro / Approach / Conclusions; the slide    |
+| Data & Eval | TBD    | Eval set, eval script, EDA figures, data hosting; writeup Data / Results                       |
+| Infra & App | TBD    | Streamlit, Docker Compose, GCP VM, Ollama serving, latency logging, README; writeup Deployment |
+| Everyone    | —      | ~25 gold questions each; demo                                                                  |
 
 **Adjusted plan (teammates unavailable Tue–Wed):**
 
-| Day | Who | Work |
-|---|---|---|
-| Tue 12/1 | Zichen | Repo ✅; GCP quota check ✅ (already sufficient) + static IP ✅; download Seasoned Advice dump; Europe PMC ingest + chunk → `data/chunks.jsonl` |
-| Wed 12/2 | Zichen | Embeddings + Qdrant + BM25; `retrieve()`; crude generation so a cited answer works on the laptop |
-| Thu 12/3 | All | Zichen adds teammates to GCP project (IAM). Infra: UI + Docker on `retrieve()`; create the L4 VM and attach the static IP. Data & Eval: eval set + EDA. Zichen: real generation + number verifier. **MVP end to end** |
-| Fri 12/4 | All | Add-ons; eval script; deploy to GCP |
-| Sat 12/5 | All | Eval runs, fixes, README tested by a teammate, writeup draft |
-| Sun 12/6 | All | Code freeze at noon; writeup + slide final; submit Gradescope |
-| Mon 12/7 | All | VM up 3:30 pm; smoke test; live grading 4–7 pm; stop the VM |
+| Day      | Who    | Work                                                                                                                                                                                                                  |
+| -------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tue 12/1 | Zichen | Repo ✅; GCP quota check ✅ (already sufficient) + static IP ✅; download Seasoned Advice dump; Europe PMC ingest + chunk → `data/chunks.jsonl`                                                                       |
+| Wed 12/2 | Zichen | Embeddings + Qdrant + BM25; `retrieve()`; crude generation so a cited answer works on the laptop                                                                                                                      |
+| Thu 12/3 | All    | Zichen adds teammates to GCP project (IAM). Infra: UI + Docker on `retrieve()`; create the L4 VM and attach the static IP. Data & Eval: eval set + EDA. Zichen: real generation + number verifier. **MVP end to end** |
+| Fri 12/4 | All    | Add-ons; eval script; deploy to GCP                                                                                                                                                                                   |
+| Sat 12/5 | All    | Eval runs, fixes, README tested by a teammate, writeup draft                                                                                                                                                          |
+| Sun 12/6 | All    | Code freeze at noon; writeup + slide final; submit Gradescope                                                                                                                                                         |
+| Mon 12/7 | All    | VM up 3:30 pm; smoke test; live grading 4–7 pm; stop the VM                                                                                                                                                           |
 
 ## 11. Evaluation plan
 
@@ -171,17 +173,18 @@ mise-en-science/
 
 ### GCP (set up 2026-12-01)
 
-| Item | Value |
-|---|---|
-| Project | `cs6120-nlp-2026` (Zichen's; one shared project for the team, teammates added via IAM on Thu) |
-| Credits | $50 one-time, any service, valid until Sep 1, 2027 (100% remaining on 12/1) |
-| Region | `us-central1`; L4 available in zones a, b, c |
-| GPU quota | `GPUS_ALL_REGIONS` = 1 · `NVIDIA_L4_GPUS` = 1 · `NVIDIA_T4_GPUS` = 1 (no requests needed) |
-| GPU plan | L4 (g2-standard-4, 24 GB VRAM) primary; T4 (16 GB) fallback |
-| Static IP | `34.55.1.116` (name `mise-en-science-ip`, regional, us-central1) |
-| Budget alert | $40, alerts at 50% / 90% — [ ] set up |
+| Item         | Value                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| Project      | `cs6120-nlp-2026` (Zichen's; one shared project for the team, teammates added via IAM on Thu) |
+| Credits      | $50 one-time, any service, valid until Sep 1, 2027 (100% remaining on 12/1)                   |
+| Region       | `us-central1`; L4 available in zones a, b, c                                                  |
+| GPU quota    | `GPUS_ALL_REGIONS` = 1 · `NVIDIA_L4_GPUS` = 1 · `NVIDIA_T4_GPUS` = 1 (no requests needed)     |
+| GPU plan     | L4 (g2-standard-4, 24 GB VRAM) primary; T4 (16 GB) fallback                                   |
+| Static IP    | `34.55.1.116` (name `mise-en-science-ip`, regional, us-central1)                              |
+| Budget alert | $40, alerts at 50% / 90% — [ ] set up                                                         |
 
 **Rules:**
+
 - **Stop the VM whenever not in use.** Disk and the static IP still bill while stopped (small).
 - Global GPU quota is 1: **only one GPU VM can exist at a time**. To switch L4 ↔ T4, delete the old VM (stopping is not enough).
 - On-demand VM, not Spot, on demo day (Spot can be preempted mid-grading).
@@ -194,17 +197,18 @@ mise-en-science/
 
 ## 14. Decision log (newest first)
 
-| Date | Decision | Why |
-|---|---|---|
-| 2026-12-01 | Static IP `34.55.1.116` reserved in us-central1 | Endpoint on the slide must never change; requirements are graded from the slide |
-| 2026-12-01 | GCP project `cs6120-nlp-2026`, region us-central1, L4 primary / T4 fallback; quota already sufficient | Credits on this billing account; L4 in 3 zones; 24 GB VRAM headroom |
-| 2026-12-01 | One shared GCP project; teammates added via IAM Thu | One VM, one IP, one bill; global GPU quota is 1 |
-| 2026-12-01 | Pitch is 1 minute | Confirmed by Karl (project page said ≤ 3 min) |
-| 2026-12-01 | Data scale fixed at ~1,000 papers (~15–25k passages) + Seasoned Advice + USDA/FDA | Approved by Karl; closes the 10k vs 100k question (template's 100k is guidance, rubric's bar is 10k) |
-| 2026-12-01 | Zichen does ingest + retrieval Tue–Wed; others join Thu | Teammates unavailable Tue–Wed |
-| 2026-12-01 | No agent framework or graph orchestration; LangChain allowed selectively | Fixed pipeline; keep graded logic in our own code |
-| 2026-12-01 | Programmatic number verifier is MVP, not an add-on | Karl's feedback; rubric "Accuracy" criterion |
-| 2026-12-01 | No query-rewrite LLM call in MVP | Latency budget < 10 s |
-| 2026-12-01 | `source_type` field + authority badges | Karl's feedback |
-| 2026-11-16 | Team of three | Yun Xin and Zhaoming Chen joined |
-| 2026-11-09 | Four pillars; Europe PMC + Seasoned Advice + USDA/FDA; no copyrighted books | Licensing, reproducibility, scale |
+| Date       | Decision                                                                                              | Why                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 2026-12-01 | Seasoned Advice from the community archive.org mirror, snapshot 2025-12-31; license read per post     | Official dump needs a login (not scriptable); a pinned snapshot keeps the corpus reproducible        |
+| 2026-12-01 | Static IP `34.55.1.116` reserved in us-central1                                                       | Endpoint on the slide must never change; requirements are graded from the slide                      |
+| 2026-12-01 | GCP project `cs6120-nlp-2026`, region us-central1, L4 primary / T4 fallback; quota already sufficient | Credits on this billing account; L4 in 3 zones; 24 GB VRAM headroom                                  |
+| 2026-12-01 | One shared GCP project; teammates added via IAM Thu                                                   | One VM, one IP, one bill; global GPU quota is 1                                                      |
+| 2026-12-01 | Pitch is 1 minute                                                                                     | Confirmed by Karl (project page said ≤ 3 min)                                                        |
+| 2026-12-01 | Data scale fixed at ~1,000 papers (~15–25k passages) + Seasoned Advice + USDA/FDA                     | Approved by Karl; closes the 10k vs 100k question (template's 100k is guidance, rubric's bar is 10k) |
+| 2026-12-01 | Zichen does ingest + retrieval Tue–Wed; others join Thu                                               | Teammates unavailable Tue–Wed                                                                        |
+| 2026-12-01 | No agent framework or graph orchestration; LangChain allowed selectively                              | Fixed pipeline; keep graded logic in our own code                                                    |
+| 2026-12-01 | Programmatic number verifier is MVP, not an add-on                                                    | Karl's feedback; rubric "Accuracy" criterion                                                         |
+| 2026-12-01 | No query-rewrite LLM call in MVP                                                                      | Latency budget < 10 s                                                                                |
+| 2026-12-01 | `source_type` field + authority badges                                                                | Karl's feedback                                                                                      |
+| 2026-11-16 | Team of three                                                                                         | Yun Xin and Zhaoming Chen joined                                                                     |
+| 2026-11-09 | Four pillars; Europe PMC + Seasoned Advice + USDA/FDA; no copyrighted books                           | Licensing, reproducibility, scale                                                                    |
