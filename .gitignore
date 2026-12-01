@@ -1,0 +1,13 @@
+# Data: rebuilt by scripts or downloaded, never committed
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets and local settings
+.env
+
+# Mac
+.DS_Store
