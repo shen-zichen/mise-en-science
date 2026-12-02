@@ -10,6 +10,14 @@ from pathlib import Path
 DATA_DIR = Path(os.getenv("DATA_DIR", "data"))
 SA_POSTS = DATA_DIR / "raw" / "seasoned_advice" / "Posts.xml"
 
+# Order matters: a question matching several pillars gets the first one listed.
+TAG_PILLARS = {
+    "salt":      {"brining", "pickling", "curing", "salt", "marinade"},
+    "protein":   {"meat", "beef", "steak", "pork", "chicken", "maillard", "searing", "sous-vide", "grilling", "roasting"},
+    "dough":     {"bread", "dough", "sourdough", "yeast", "kneading"},
+    "emulsions": {"sauce", "emulsion", "mayonnaise", "stock", "broth", "gelatin", "soup", "vinaigrette"},
+}
+
 
 def clean_html(raw: str) -> str:
     """HTML -> plain text: tags become spaces, entities decoded, whitespace collapsed."""
@@ -77,3 +85,35 @@ def pick_answers(question: dict, answer_list: list[dict], top_k: int = 2) -> lis
         if accepted and accepted["score"] >= 0:               # skip it only if downvoted
             picked.append(accepted)
     return picked
+
+
+def pillar_from_tags(tags: list[str]) -> str:
+    """First pillar (in TAG_PILLARS order) that shares a tag with the question, else 'general'."""
+    tag_set = set(tags)
+    for pillar, pillar_tags in TAG_PILLARS.items():
+        if tag_set & pillar_tags:                 # non-empty overlap counts as a match
+            return pillar
+    return "general"
+
+
+def chunk_seasoned_advice(questions: dict, answers: dict) -> list[dict]:
+    """One card per window of each picked answer, each window prefixed with its question."""
+    chunks = []
+    for qid, question in questions.items():
+        pillar = pillar_from_tags(question["tags"])
+        excerpt = " ".join(question["body"].split()[:60])      # enough context, inside the token budget
+        for answer in pick_answers(question, answers.get(qid, [])):
+            # split only the answer, so every window carries the full title + excerpt
+            windows = split_words(answer["body"], size=220, overlap=40)
+            for n, window in enumerate(windows):
+                chunks.append({
+                    "id": f"sa_{answer['id']}_c{n}",
+                    "text": f"{question['title']}\n\nQ: {excerpt}\n\nA: {window}",
+                    "source_url": f"https://cooking.stackexchange.com/a/{answer['id']}",
+                    "title": question["title"],
+                    "section": "answer",
+                    "source_type": "community",
+                    "pillar": pillar,
+                    "license": answer["license"],               # the answer is what gets cited
+                })
+    return chunks
