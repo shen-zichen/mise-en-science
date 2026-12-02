@@ -62,3 +62,18 @@ def load_seasoned_advice(path: Path = SA_POSTS) -> tuple[dict, dict]:
             })
         el.clear()                                            # drop the row once its fields are copied
     return questions, answers
+
+def pick_answers(question: dict, answer_list: list[dict], top_k: int = 2) -> list[dict]:
+    """Best answers for one question: score >= 1, top_k by score, plus the accepted answer."""
+    good = [a for a in answer_list if a["score"] >= 1]       # new name; answer_list stays intact
+    good.sort(key=lambda a: a["score"], reverse=True)
+    picked = good[:top_k]
+
+    accepted_id = question.get("accepted_id")
+    picked_ids = [a["id"] for a in picked]
+    if accepted_id and accepted_id not in picked_ids:
+        # search the full list, so an accepted answer with score 0 can still be found
+        accepted = next((a for a in answer_list if a["id"] == accepted_id), None)
+        if accepted and accepted["score"] >= 0:               # skip it only if downvoted
+            picked.append(accepted)
+    return picked
