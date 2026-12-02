@@ -91,6 +91,50 @@ def build_manifest(config: dict) -> list[dict]:
     return rows
 
 
+def fetch_xml(pmcid: str) -> bytes | None:
+    """Download one paper's JATS XML. Return the bytes, or None if unavailable."""
+    url = FULLTEXT_URL.format(pmcid=pmcid)
+    for attempt in range(3):
+        try:
+            r = requests.get(url, timeout=60)
+        except requests.RequestException:      # timeout or dropped connection
+            time.sleep(2 ** attempt)
+            continue
+        if r.status_code == 200:
+            # a 200 can still be an error page; real JATS has an <article> root
+            return r.content if b"<article" in r.content else None
+        if r.status_code == 404:
+            return None                        # no XML exists; retrying won't change that
+        time.sleep(2 ** attempt)               # 429 / 5xx: back off, then retry
+    return None
+
+
+def download_fulltext(rows: list[dict]) -> None:
+    """Fetch every manifest paper into RAW_DIR, skipping ones already on disk."""
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    done, skipped, failed = 0, 0, []
+    for i, row in enumerate(rows, start=1):
+        pmcid = row["pmcid"]
+        path = RAW_DIR / f"{pmcid}.xml"
+        if path.exists() and path.stat().st_size > 0:
+            skipped += 1                       # resume: already have it
+        else:
+            content = fetch_xml(pmcid)
+            if content is None:
+                failed.append(pmcid)
+            else:
+                tmp = path.with_suffix(".part")
+                tmp.write_bytes(content)
+                tmp.rename(path)               # only complete files ever get the .xml name
+                done += 1
+            time.sleep(0.3)                    # pause only when we actually hit the server
+        if i % 50 == 0:
+            print(f"{i}/{len(rows)}  downloaded {done} · skipped {skipped} · failed {len(failed)}")
+    # rewritten each run, so it always lists what is still missing
+    (RAW_DIR / "failed.txt").write_text("\n".join(failed) + ("\n" if failed else ""))
+    print(f"done: downloaded {done} · skipped {skipped} · failed {len(failed)} (of {len(rows)})")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--refresh", action="store_true", help="re-run queries and rewrite the manifest")
@@ -99,7 +143,10 @@ def main() -> None:
         config = yaml.safe_load(CONFIG.read_text())
         rows = build_manifest(config)
         print(f"manifest: {len(rows)} papers -> {MANIFEST}")
-    # Stage 2 (download) comes next session step
+    # downloads always come from the manifest file, never straight from query results
+    with open(MANIFEST, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    download_fulltext(rows)
 
 
 if __name__ == "__main__":
