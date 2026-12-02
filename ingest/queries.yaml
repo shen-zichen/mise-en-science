@@ -1,0 +1,18 @@
+# Europe PMC corpus definition. These exact strings built the corpus; quote them in the writeup.
+api: https://www.ebi.ac.uk/europepmc/webservices/rest/search
+sort: "CITED desc"
+max_per_pillar: 300
+
+pillars:
+  salt:
+    name: Salt & Water
+    query: '(TITLE:(brining OR brine OR brined OR "dry salting" OR "dry-cured" OR salting OR marination OR marinade OR marinated OR pickling OR pickled OR "salt uptake" OR "salt diffusion") AND TITLE_ABS:(meat OR pork OR chicken OR beef OR fish OR vegetable OR cucumber OR cabbage) AND OPEN_ACCESS:Y AND HAS_FT:Y)'
+  protein:
+    name: Heat & Protein
+    query: '(TITLE_ABS:("Maillard reaction" OR searing OR "meat browning" OR doneness OR "cooking temperature" OR grilling OR roasting OR "pan-frying" OR "sous vide" OR "sous-vide") AND TITLE_ABS:(meat OR beef OR steak OR pork OR chicken OR lamb) AND OPEN_ACCESS:Y AND HAS_FT:Y) NOT TITLE_ABS:("cultured meat" OR "meat analogue" OR "meat analog" OR "3D printing" OR "3D-printed" OR "3D printed" OR "plant-based" OR broiler OR "growth performance" OR "dietary supplementation")'
+  dough:
+    name: Doughs
+    query: '(TITLE_ABS:(dough OR gluten) AND TITLE_ABS:(bread OR baking OR sourdough) AND TITLE_ABS:(hydration OR fermentation OR "water absorption" OR proofing OR kneading OR rheology OR "loaf volume" OR crumb OR "gluten network") AND OPEN_ACCESS:Y AND HAS_FT:Y) NOT TITLE_ABS:("gluten-free" OR "gluten free" OR celiac OR coeliac OR "metabolic engineering" OR "gene expression")'
+  emulsions:
+    name: Emulsions & Stocks
+    query: '(((TITLE:(mayonnaise OR emulsion OR emulsions OR "salad dressing" OR vinaigrette OR hollandaise) AND TITLE_ABS:(food OR sauce OR mayonnaise OR dressing OR egg)) OR (TITLE:(broth OR soup OR stock) AND TITLE_ABS:(gelatin OR collagen))) AND OPEN_ACCESS:Y AND HAS_FT:Y) NOT TITLE_ABS:(wound OR hydrogel OR "tissue engineering" OR scaffold)'
