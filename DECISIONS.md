@@ -103,14 +103,23 @@ ONLINE (per question):  Streamlit → answer(question)
 
 | Source          | Unit                                                                                                                                                                                                                                        | Size                                                                                   | ID                                                                       | `source_url`                                     |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
-| Seasoned Advice | Question title + first 60 words of the question + **one answer window**. Answers: score ≥ 1, top 2 by score, plus the accepted answer if score ≥ 0                                                                                          | Answer windows 220 words, 40 overlap (≈ 300 words per chunk incl. prefix; longest 313) | `sa_{answerId}_c{n}`                                                     | `https://cooking.stackexchange.com/a/{answerId}` |
-| Europe PMC      | Sections kept: **Abstract, Introduction (incl. untitled opening paragraphs), Results, Discussion, Conclusion**, matched by keyword in the section title; dropped: Methods, References, other. Text prefixed with paper title + section name | 250 words, 50 overlap (recommended; science text uses more tokens per word)            | **`{pmcid}_s{i}_c{n}`** (`i` = section order in the paper, `n` = window) | `https://europepmc.org/article/PMC/{pmcid}`      |
-| USDA / FDA      | One page section per chunk group                                                                                                                                                                                                            | Same splitter                                                                          | Set by Chen                                                              | The page URL                                     |
+| Seasoned Advice | Question title + first 60 words of the question as prefix; the answer's paragraphs (`<p>`, `<li>`, `<blockquote>`) **packed** (rule below). Answers: score ≥ 1, top 2 by score, plus the accepted answer if score ≥ 0 | Packing rule below | `sa_{answerId}_c{n}` | `https://cooking.stackexchange.com/a/{answerId}` |
+| Europe PMC      | Sections kept: **Abstract, Introduction (incl. untitled opening paragraphs and "Background"), Results, Discussion, Conclusion**, matched by keyword in the section title; dropped: Methods, References, other. Paragraphs grouped by their deepest subsection; the whole abstract is one group. Prefix: paper title + section path (e.g. `3. Results > 3.2. Texture`) | Packing rule below | **`{pmcid}_s{i}_c{n}`** (`i` = section order in the paper, `n` = chunk within the section) | `https://europepmc.org/article/PMC/{pmcid}`      |
+| USDA / FDA      | One page section (by HTML heading) per paragraph group; tables such as temperature charts: rule TBD (§13) | Same packing rule | Set by Chen | The page URL |
+
+**Packing rule (all sources; `ingest/chunking.py`, Chen):**
+
+- Inside one paragraph group, add whole paragraphs in order until the body budget is reached, then start a new chunk. A chunk never crosses a group (no crossing subsections or sections; one SA answer = one group).
+- Sizes are counted in **`bge-base-en-v1.5` tokens**, not words: body budget **350**; the whole chunk incl. prefix must be **≤ 512** (bge truncates silently beyond that).
+- A paragraph over the budget is split at sentence ends (regex, abbreviations such as "et al.", "e.g.", "Fig." protected); a single sentence over the budget is cut by tokens and logged.
+- Overlap: none between paragraphs; **one sentence** only where one paragraph is split across two chunks.
+- A chunk under 100 tokens is merged into its smaller neighbour in the same group if the result stays ≤ 450 body tokens and ≤ 512 with the prefix.
+- Text extraction keeps block elements apart, keeps tables and figure captions out of the prose, and handles superscripts (cleaning rules: Chen; summary added with the chunker PR).
 
 - `section` values for papers: `abstract` · `introduction` · `results` · `discussion` · `conclusion`. Seasoned Advice: `answer`.
 - Paper `title`, `pillar`, `license`, `source_url` come from the manifest; the 2 failed papers are skipped.
 - SA `pillar` comes from tags via `TAG_PILLARS` (first match wins; otherwise `general`). SA pillar split: general 37,691 · protein 4,933 · dough 4,010 · emulsions 2,476 · salt 1,369.
-- `validate_chunks()` refuses to write the file if any chunk breaks the §8 schema, has empty text, or duplicates an ID. SA chunk IDs must not change when other sources are added.
+- `validate_chunks()` refuses to write the file if any chunk breaks the §8 schema, has empty text, duplicates an ID, or exceeds 512 bge tokens incl. prefix. SA chunk IDs are re-issued once by the packing change (no gold or index exists yet); after that they must not change when other sources are added.
 - Balance note: community chunks will outnumber peer-reviewed chunks; measure the effect in eval before adding per-source quotas.
 
 **Hosting:** raw and processed data are gitignored. **Official: GCS bucket `mise-en-science-data-cs6120` (us-central1)** in project `cs6120-nlp-2026`; `chunks.jsonl` made public-read before submission so graders can download it without access. Google Drive is a temporary channel for 12/2 only. A download script in the repo pulls from GCS.
@@ -193,7 +202,7 @@ mise-en-science/
 
 ## 11. Evaluation plan
 
-- Gold set: ~75 questions (25 per person) in `eval/gold.jsonl` (§8 format), each labeled with correct chunk IDs; include `safety` and `conflict` questions. SA chunk IDs are stable, so SA questions can be written before paper chunks exist.
+- Gold set: ~75 questions (25 per person) in `eval/gold.jsonl` (§8 format), each labeled with correct chunk IDs; include `safety` and `conflict` questions. SA chunk IDs are stable once the packing change lands, so SA questions can be written before paper chunks exist.
 - Retrieval: recall@5, MRR. Baseline: dense-only, no rerank (= the mmmvp retriever).
 - Generation: citation accuracy, hand-graded faithfulness on ~30 answers, unverified-number rate. Baseline: same LLM without retrieval.
 - System: latency p50 / p95 per stage.
@@ -242,7 +251,7 @@ Soft targets may be relaxed if time or technique falls short; **every change is 
 
 ## 13. Open questions
 
-- USDA/FDA: final URL list and page-to-chunk rule (Chen).
+- USDA/FDA: final URL list and page-to-chunk rule, especially tables such as temperature charts (Chen).
 - Safety rule: exact keyword list, and what to do when no `official` chunk matches (show a warning?).
 - AI-use policy: email Karl or a TA (who?).
 - Does community-chunk volume crowd out peer-reviewed results? Measure in eval; per-source quotas in `retrieve()` if needed.
@@ -251,6 +260,7 @@ Soft targets may be relaxed if time or technique falls short; **every change is 
 
 | Date       | Decision                                                                                                                                                                     | Why                                                                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-02 | Chunking for papers and SA: **paragraph packing** by bge token count (body 350, ≤ 512 incl. prefix; sentence split; 1-sentence overlap only inside a split paragraph; merge chunks < 100 tokens) replaces word windows (PMC 250/50, SA 220/40). SA IDs re-issued once | 38-paper sample: 250/50 windows start most chunks mid-sentence and still put 10 / 692 over 512 tokens (max 666); packing gave 0 over 512 and every chunk starts at a paragraph or sentence. SA today: 42 chunks over 512 (max 709) and paragraph breaks are lost. No gold or index exists yet, so changing IDs now costs nothing |
 | 2026-12-02 | Roles: Chen = Data & Eval (incl. Europe PMC + USDA/FDA chunking), Xin = Infra & App; Chen and Xin added as editors on `cs6120-nlp-2026`                                      | Decided together; one shared GCP project keeps quota, IP, and credits                                                                                         |
 | 2026-12-02 | mmmvp first: dense-only retrieval → simple prompt → Ollama → `[n]` citations → UI; then upgrade stage by stage                                                               | Surface integration problems on day one (Chen's proposal)                                                                                                     |
 | 2026-12-02 | `answer(question) -> dict` in `generation/answer.py` is the UI's only entry point; UI starts on a fake `answer()`                                                            | §8 had the Answer format but no function to call                                                                                                              |
