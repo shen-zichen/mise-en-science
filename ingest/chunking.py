@@ -1,14 +1,16 @@
 """Turn raw sources into retrieval chunks (data/chunks.jsonl)."""
 import html
-import re
+import json
 import os
+import re
 import xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
-
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "data"))
 SA_POSTS = DATA_DIR / "raw" / "seasoned_advice" / "Posts.xml"
+CHUNK_FIELDS = ["id", "text", "source_url", "title", "section", "source_type", "pillar", "license"]
+CHUNKS_PATH = DATA_DIR / "chunks.jsonl"     # path fixed by DECISIONS §8
 
 # Order matters: a question matching several pillars gets the first one listed.
 TAG_PILLARS = {
@@ -32,15 +34,13 @@ def clean_html(raw: str) -> str:
 
 def split_words(text: str, size: int = 300, overlap: int = 50) -> list[str]:
     """Split text into windows of `size` words; consecutive windows share `overlap` words."""
-    # edge case
     if overlap >= size:
         raise ValueError("overlap must be less than size")
     words = text.split()
     chunks = []
     for start in range(0, len(words), size - overlap):
         end = start + size
-        chunk = " ".join(words[start:end])
-        chunks.append(chunk)
+        chunks.append(" ".join(words[start:end]))
         if end >= len(words):
             break
     return chunks
@@ -70,6 +70,7 @@ def load_seasoned_advice(path: Path = SA_POSTS) -> tuple[dict, dict]:
             })
         el.clear()                                            # drop the row once its fields are copied
     return questions, answers
+
 
 def pick_answers(question: dict, answer_list: list[dict], top_k: int = 2) -> list[dict]:
     """Best answers for one question: score >= 1, top_k by score, plus the accepted answer."""
@@ -117,3 +118,37 @@ def chunk_seasoned_advice(questions: dict, answers: dict) -> list[dict]:
                     "license": answer["license"],               # the answer is what gets cited
                 })
     return chunks
+
+
+def validate_chunks(chunks: list[dict]) -> None:
+    """Stop with a clear error if any chunk breaks the §8 schema."""
+    for c in chunks:
+        cid = c.get("id", "<missing id>")          # .get, so a missing id can't hide the real error
+        if set(c.keys()) != set(CHUNK_FIELDS):
+            raise ValueError(f"chunk {cid}: fields {sorted(c.keys())} != {CHUNK_FIELDS}")
+        if not c["text"].strip():
+            raise ValueError(f"chunk {cid}: empty text")
+    dupes = [cid for cid, n in Counter(c["id"] for c in chunks).items() if n > 1]
+    if dupes:
+        raise ValueError(f"{len(dupes)} duplicate chunk ids, e.g. {dupes[:5]}")
+
+
+def write_jsonl(chunks: list[dict], path: Path) -> None:
+    """One JSON object per line, UTF-8, readable accents."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        for c in chunks:
+            f.write(json.dumps(c, ensure_ascii=False) + "\n")
+
+
+def main() -> None:
+    qs, ans = load_seasoned_advice()
+    chunks = chunk_seasoned_advice(qs, ans)
+    # Europe PMC chunks get added here next
+    validate_chunks(chunks)
+    write_jsonl(chunks, CHUNKS_PATH)
+    print(f"wrote {len(chunks)} chunks -> {CHUNKS_PATH}")
+
+
+if __name__ == "__main__":
+    main()
