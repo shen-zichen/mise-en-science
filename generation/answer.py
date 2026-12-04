@@ -7,6 +7,7 @@ from typing import Iterator
 import requests
 
 from generation.prompt import build_messages
+from generation.verify import verify_numbers
 from retrieval.retrieve import retrieve
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")   # Docker sets the ollama service URL
@@ -34,7 +35,7 @@ def answer_stream(question: str) -> Iterator[dict]:
     chunks = retrieve(question, k=TOP_K)
     t1 = time.time()
     citations = make_citations(chunks)
-    yield {"type": "citations", "citations": citations}   # UI can show sources before any text
+    yield {"type": "citations", "citations": citations}   # sources show up before any text
 
     payload = {
         "model": LLM_MODEL,
@@ -46,7 +47,7 @@ def answer_stream(question: str) -> Iterator[dict]:
     parts = []
     with requests.post(f"{OLLAMA_URL}/api/chat", json=payload, stream=True, timeout=120) as r:
         r.raise_for_status()
-        for line in r.iter_lines():                        # Ollama streams one JSON object per line
+        for line in r.iter_lines():                        # one JSON object per line
             if not line:
                 continue
             data = json.loads(line)
@@ -60,10 +61,15 @@ def answer_stream(question: str) -> Iterator[dict]:
                 break
     t2 = time.time()
 
+    # the verifier needs the whole answer, so it runs after streaming;
+    # the UI swaps the streamed text for this checked version when "done" arrives
+    full_text = "".join(parts)
+    flags = verify_numbers(full_text, chunks)
+
     yield {"type": "done", "answer": {
-        "answer": "".join(parts),
+        "answer": full_text,
         "citations": citations,
-        "flags": [],                                       # number verifier comes next
+        "flags": flags,
         "quip": "",
         "latency_ms": {"retrieve": round((t1 - t0) * 1000), "rerank": 0,
                        "generate": round((t2 - t1) * 1000)},
