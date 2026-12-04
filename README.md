@@ -78,6 +78,50 @@ Only refresh when the team deliberately decides to update the corpus, and commit
 
 ---
 
+## Run
+
+Both options need `data/chunks.jsonl` from step 3. Open http://localhost:8501 when the app is up.
+The first page load warms up the models (about a minute), so later questions are fast.
+
+### Option A: on your machine (development)
+
+Install [Ollama](https://ollama.com) and start it, then:
+
+```bash
+ollama pull qwen3:8b                              # ~5 GB, once
+python retrieval/index.py                         # dense index in data/qdrant (~30 min on an M-series Mac)
+PYTHONPATH=. streamlit run app/streamlit_app.py
+```
+
+Success: the index script prints `indexed N chunks into 'chunks'`, and the page answers a question with sources.
+Stop Streamlit before you rebuild the index: Qdrant local mode lets only one process open `data/qdrant`.
+
+### Option B: with Docker Compose
+
+`docker-compose.yml` runs three services: `app` (Streamlit), `qdrant` (vector database), and `ollama` (the LLM, on an NVIDIA GPU).
+The Qdrant index, the Ollama models, and the embedding model are kept in Docker volumes, so rebuilding a container keeps them.
+
+On a Linux machine with an NVIDIA GPU (Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)):
+
+```bash
+docker compose up -d --build                      # builds the app image; first time takes a few minutes
+docker compose exec ollama ollama pull qwen3:8b   # once; kept in the ollama_models volume
+QDRANT_URL=http://localhost:6333 python retrieval/index.py   # fill the Qdrant container (run in the venv from step 2)
+```
+
+On a Mac, Docker can't use the Apple GPU, so the app uses the Ollama running on the Mac itself (Option A's Ollama):
+
+```bash
+cp .env.example .env                              # points the app to the Mac's Ollama
+docker compose up -d --build app                  # starts app + qdrant, not the ollama container
+QDRANT_URL=http://localhost:6333 python retrieval/index.py
+```
+
+Success: `docker compose ps` shows the services as `running`, and the page answers a question.
+After a code change, run `docker compose up -d --build app` again. Stop everything with `docker compose stop`.
+
+---
+
 ## Data
 
 | Source                                                                                                                                                   | What we use                                | Scale                                                                          | License                                             |
@@ -115,6 +159,12 @@ mise-en-science/
 ├── DECISIONS.md                  # design decisions, interfaces, decision log
 ├── requirements.txt              # pinned Python dependencies
 ├── .python-version               # Python 3.12
+├── docker-compose.yml            # app + qdrant + ollama
+├── .env.example                  # Mac only: use the Mac's Ollama from Docker
+├── app/
+│   └── streamlit_app.py          # the web UI
+├── docker/
+│   └── app.Dockerfile            # image for the app
 ├── ingest/
 │   ├── download_seasoned_advice.sh
 │   ├── queries.yaml              # Europe PMC pillar queries (exact strings)
@@ -124,7 +174,7 @@ mise-en-science/
 └── data/                         # gitignored; created by the scripts above
 ```
 
-Retrieval, generation, the app, evaluation, and Docker files will be added under `retrieval/`, `generation/`, `app/`, `eval/`, and `docker/`.
+Retrieval and generation code is in `retrieval/` and `generation/`; evaluation will be added under `eval/`.
 
 ---
 
