@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<article>
+  <!-- Cut from PMC10606517 (10.3390/foods12203810), Europe PMC open access, license CC BY 4.0. Test data only. -->
+  <front>
+    <article-meta>
+      <title-group>
+        <article-title>Isolation and Evaluation of the Probiotic Activity of Lactic Acid Bacteria Isolated from Pickled <italic>Brassica juncea</italic> (L.) Czern. et Coss.</article-title>
+      </title-group>
+    </article-meta>
+  </front>
+  <body>
+    <sec id="sec1-foods-12-03810" disp-level="1">
+      <title>1. Introduction</title>
+      <p>Lactic acid bacteria (LAB) are a member of the group of Gram-positive, non-spore-forming, non-respiratory, and rod-shaped cocci, which, through carbohydrate fermentation, produce lactic acid as the end product [<xref rid="B1-foods-12-03810" ref-type="bibr">1</xref>]. LAB are found in plants, insects, soil, water, and the human body [<xref rid="B2-foods-12-03810" ref-type="bibr">2</xref>]. In addition, LAB are also found in many fruits (grapes, olives, papaya, tomatoes, corn, etc.), vegetables, beans, and cereals [<xref rid="B3-foods-12-03810" ref-type="bibr">3</xref>]. LAB also participate in the main fermentation of more than 3500 fermented foods (kimchi, pickles, miso, yogurt, etc.), beverages, and silage (animal feed) [<xref rid="B4-foods-12-03810" ref-type="bibr">4</xref>]. <italic>Brassica juncea</italic> (L.) Czern. et Coss. is used in 3500 foods containing lactic bacteria because it is a traditional Vietnamese food that can be found everywhere. In addition, it is also a food that can be used directly without any processing. During fermentation, LAB produce bacteriocins that have antibacterial properties, fight pathogens, inhibit spoilage microorganisms, and contribute to the biological preservation of food [<xref rid="B5-foods-12-03810" ref-type="bibr">5</xref>]. At the same time, LAB use carbohydrates to create lactic acid and produce organic substances, which help to release odors, flavors, and aromas into the product. Furthermore, natural sources of LAB isolated in nature support the treatment of lactose intolerance, diabetes, obesity, acute diarrhea, enteritis, allergies, cardiovascular disease, and urinary tract infections and can prevent cancer [<xref rid="B6-foods-12-03810" ref-type="bibr">6</xref>]. The relationship between the gut microbiome and the brain is established in psychology as a two-way interaction system known as the Gut–Brain Axis [<xref rid="B7-foods-12-03810" ref-type="bibr">7</xref>]. To reinforce the effects of LAB on the brain, many clinical studies have been conducted, such as studies using <italic>Lactobacillus</italic> preparations to improve dementia, autism, and depression, showing that they have a positive impact on the performance of the human brain [<xref rid="B8-foods-12-03810" ref-type="bibr">8</xref>]. <italic>Lactobacillus helveticus</italic> R0052, <italic>B. longum</italic> R0175 [<xref rid="B9-foods-12-03810" ref-type="bibr">9</xref>], and <italic>L. casei</italic> [<xref rid="B10-foods-12-03810" ref-type="bibr">10</xref>] positively reduce stress and fatigue in humans and animals. In addition, some strains of LAB are considered probiotics and are defined as live microorganisms that exist in the intestinal tract with positive benefits for the host organism. The definition of probiotics does not refer to specific dosages but states that probiotics should be used in sufficient quantities to confer a health benefit to the host [<xref rid="B11-foods-12-03810" ref-type="bibr">11</xref>]. The study by Whorwell [<xref rid="B12-foods-12-03810" ref-type="bibr">12</xref>] reported that when examining probiotics at three different dosages (10<sup>6</sup>, 10<sup>8</sup>, and 10<sup>10</sup> Colony Form Units per milliliter (CFU/mL)), the results showed that the dose of 10<sup>8</sup> CFU/mL was the most effective compared to the other two doses.</p>
+    </sec>
+    <sec id="sec2-foods-12-03810" disp-level="1">
+      <title>2. Materials and Methods</title>
+      <p><italic>Lactobacillus</italic> bacteria in pickled <italic>Brassica juncea</italic> (L.) Czern. et Coss. and microbial products were produced at the International Medical and Pharmaceutical Consulting Co., Ltd., Sunbiozyms biotechnology factory (Lot 38-2, Quang Minh I Industrial Park, Quang Minh Town, Me Linh District, Hanoi City): <italic>Bacillus subtilis</italic>, <italic>Bacillus clausii</italic>, <italic>Lactobacillus acidophilus</italic>.</p>
+    </sec>
+    <sec id="sec3-foods-12-03810" disp-level="1">
+      <title>3. Results</title>
+      <p>The colony morphology, bacterial morphology, and biochemical characteristics of six strains of bacteria (N1, N2, N3, N4, N5, N6) isolated from <italic>Brassica juncea</italic> (L.) Czern. et Coss. are shown in <xref rid="foods-12-03810-t001" ref-type="table">Table 1</xref>. <xref rid="foods-12-03810-t002" ref-type="table">Table 2</xref> showed that, in general, the colonies were ivory-white or yellow, but the size of the colonies varied between strains. <xref rid="foods-12-03810-t003" ref-type="table">Table 3</xref> showed the detailed information of the Gram staining results showed that N1, N2, N3, N4, and N6 strains belong to Gram-positive bacteria, among which the N2 strain had a long rod shape, and the remaining strains had a short rod shape. The N5 strain belonged to Gram-negative bacteria. Moreover in <xref rid="foods-12-03810-t004" ref-type="table">Table 4</xref>, biochemical tests determined that the N2 and N6 strains could not produce catalase but could use metabolized glucose to produce acid. <xref rid="foods-12-03810-t005" ref-type="table">Table 5</xref> presented the identification results by the 16S rRNA sequencing method, it showed that the gene from the N2 strain was 100% similar to the gene encoding the 16S rRNA of the <italic>Lactobacillus fermentum</italic> strain (accession number <ext-link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.ncbi.nlm.nih.gov/nuccore/MT611892.1" ext-link-type="uri">MT611892.1</ext-link>) and the N6 strain had 100% similarity with the <italic>Lactiplantibacillus plantarum</italic> strain (accession number <ext-link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.ncbi.nlm.nih.gov/nuccore/OQ891485.1" ext-link-type="uri">OQ891485.1</ext-link>). <xref rid="app1-foods-12-03810" ref-type="sec">Appendix A</xref> showed genome sequence of two potential probiotics.</p>
+    </sec>
+    <sec id="sec4-foods-12-03810" disp-level="1">
+      <title>4. Discussion</title>
+      <p>This study showed that the N2 and N6 strains had similar results to the study by Ibrahim [<xref rid="B25-foods-12-03810" ref-type="bibr">25</xref>] on the isolation of LAB from mango and the study by Amelia [<xref rid="B26-foods-12-03810" ref-type="bibr">26</xref>] on isolates of beneficial LAB strains from Dadiah. Still, all showed that Gram-positive, rod-shaped LAB strains were able to use glucose and did not produce catalase enzymes. The identification results by the 16S rRNA sequencing method showed that the genes from the N2 strain were similar to the genes encoding 16S rRNA of the <italic>Lactobacillus</italic> fermentum strain (accession number <ext-link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.ncbi.nlm.nih.gov/nuccore/MT611892.1" ext-link-type="uri">MT611892.1</ext-link>), and N6 had 100% similarity with the <italic>Lactiplantibacillus plantarum</italic> strain (accession number <ext-link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.ncbi.nlm.nih.gov/nuccore/OQ891485.1" ext-link-type="uri">OQ891485.1</ext-link>). Similar to the research results of Dung and Ly on isolating and selecting LAB capable of producing antibacterial substances, the study also showed that pickled juice contains many bacteria belonging to the genus <italic>Lactobacillales</italic> [<xref rid="B27-foods-12-03810" ref-type="bibr">27</xref>]. In addition, Sakai [<xref rid="B28-foods-12-03810" ref-type="bibr">28</xref>] also isolated <italic>L. (para) plantarum</italic> from takanazuke or fermented <italic>Brassica juncea</italic> (L.) Czern. et Coss.</p>
+    </sec>
+    <sec id="sec5-foods-12-03810" disp-level="1">
+      <title>5. Conclusions</title>
+      <p>In this study, <italic>Lactiplantibacillus plantarum</italic> was isolated from pickled Vietnamese cabbage, with the percentage of viable cells incubated in pH 1 media for 90 min; pepsin 3 g/L media, pH 2 for 180 min; pancreatin media 1 g/L, pH 7 for 4 h; and bile salt 0.3% for 4 h. The hydrophobicity of the strain <italic>Lactiplantibacillus plantarum</italic> was better than some commercial strains; <italic>Lactiplantibacillus plantarum</italic> also showed sensitivity to the three antibiotics <italic>Doxycycline</italic>, <italic>Enrofloxacin</italic>, <italic>Amoxicillin</italic>, and intermediate sensitivity to <italic>Gentamicin</italic>; the inhibition zone diameter of <italic>Lactiplantibacillus plantarum</italic> was sensitive to some pathogenic bacteria. The five tested strains showed probiotic activity and the activity was ranked in descending order as follows: <italic>Bacillus subtilis</italic> &gt; <italic>Lactiplantibacillus plantarum</italic> &gt; <italic>Lactobacillus acidophilus</italic> &gt; <italic>Bacillus clausii</italic> &gt; <italic>Lactobacillus fermentum</italic>. From this, it can be seen that isolated probiotics from pickled cabbage can also be considered for use in food products.</p>
+    </sec>
+    <sec id="ack1" sec-type="ack" disp-level="1">
+      <title>Acknowledgments</title>
+      <p>The authors would like to thank Nguyen Tat Thanh University and Can Tho University for permission and for providing facilities during the research period.</p>
+    </sec>
+    <sec id="app1-foods-12-03810" sec-type="app" disp-level="1">
+      <title>Appendix A. Gene Sequencing Results</title>
+      <p>
+<bold>Genome sequence of <italic>Lactobacillus fermentum</italic></bold>
+</p>
+    </sec>
+    <sec id="app2-foods-12-03810" sec-type="app" disp-level="1">
+      <title>Appendix B. Image Appendix</title>
+      <p>Antibiotic ability of isolated probiotics compared with commercial probiotics: (Dx) <italic>Doxycycline</italic> antibiotic; (Ax) <italic>Amoxicillin</italic> antibiotic; (Ef) <italic>Enrofloxacin</italic> antibiotic; (Ge) <italic>Gentamicin</italic> antibiotic.</p>
+    </sec>
+    <sec id="notes1" disp-level="1">
+      <title>Author Contributions</title>
+      <p>N.H.K.N.; experiment conduction, article writing; B.L.G.; data analysis, article writing; T.T.T.; methodology, results explanation. All authors have read and agreed to the published version of the manuscript.</p>
+    </sec>
+    <sec id="notes2" disp-level="1">
+      <title>Data Availability Statement</title>
+      <p>Data is contained within the article.</p>
+    </sec>
+    <sec id="notes3" disp-level="1">
+      <title>Conflicts of Interest</title>
+      <p>The authors commit to agreeing with the content and attribution of the authors of the article and do not have any disputes with this article.</p>
+    </sec>
+    <sec id="funding-statement1" xml:lang="en" disp-level="1">
+      <title>Funding Statement</title>
+      <p>Nguyen Tat Thanh University provided half of the funding for this paper through the lecturer’s scientific research project of 30 million VND, and the authors contributed the remaining half.</p>
+    </sec>
+    <sec id="fn-group1" sec-type="fn-group" disp-level="1">
+      <title>Footnotes</title>
+      <p><bold>Disclaimer/Publisher’s Note:</bold> The statements, opinions and data contained in all publications are solely those of the individual author(s) and contributor(s) and not of MDPI and/or the editor(s). MDPI and/or the editor(s) disclaim responsibility for any injury to people or property resulting from any ideas, methods, instructions or products referred to in the content.</p>
+    </sec>
+    <sec id="ref-list1" sec-type="ref-list" disp-level="1">
+      <title>References</title>
+    </sec>
+    <sec id="_ad93_" xml:lang="en" sec-type="associated-data" disp-level="1">
+      <title>Associated Data</title>
+      <p>Data is contained within the article.</p>
+    </sec>
+  </body>
+</article>
