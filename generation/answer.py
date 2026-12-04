@@ -1,0 +1,78 @@
+"""answer_stream() for the UI, answer() for eval. Same pipeline, two ways to consume it."""
+import json
+import os
+import time
+from typing import Iterator
+
+import requests
+
+from generation.prompt import build_messages
+from retrieval.retrieve import retrieve
+
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")   # Docker sets the ollama service URL
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen3:8b")
+TOP_K = 6
+
+
+def make_citations(chunks: list[dict]) -> list[dict]:
+    """§8 citation dicts, numbered like the sources in the prompt."""
+    return [{
+        "n": i,
+        "chunk_id": c["id"],
+        "url": c["source_url"],
+        "title": c["title"],
+        "section": c["section"],
+        "source_type": c["source_type"],
+        "license": c["license"],
+        "passage": c["text"],
+    } for i, c in enumerate(chunks, start=1)]
+
+
+def answer_stream(question: str) -> Iterator[dict]:
+    """Yield a citations event, then token events, then one done event (§8 Answer dict)."""
+    t0 = time.time()
+    chunks = retrieve(question, k=TOP_K)
+    t1 = time.time()
+    citations = make_citations(chunks)
+    yield {"type": "citations", "citations": citations}   # UI can show sources before any text
+
+    payload = {
+        "model": LLM_MODEL,
+        "messages": build_messages(question, chunks),
+        "stream": True,
+        "think": False,                                    # no Qwen3 reasoning dump
+        "options": {"temperature": 0.2, "num_ctx": 8192},  # default context is too short
+    }
+    parts = []
+    with requests.post(f"{OLLAMA_URL}/api/chat", json=payload, stream=True, timeout=120) as r:
+        r.raise_for_status()
+        for line in r.iter_lines():                        # Ollama streams one JSON object per line
+            if not line:
+                continue
+            data = json.loads(line)
+            if "error" in data:                            # e.g. wrong model name: fail loudly
+                raise RuntimeError(f"Ollama error: {data['error']}")
+            text = data.get("message", {}).get("content")
+            if text:
+                parts.append(text)
+                yield {"type": "token", "text": text}      # key is "text", as agreed with the UI
+            if data.get("done"):
+                break
+    t2 = time.time()
+
+    yield {"type": "done", "answer": {
+        "answer": "".join(parts),
+        "citations": citations,
+        "flags": [],                                       # number verifier comes next
+        "quip": "",
+        "latency_ms": {"retrieve": round((t1 - t0) * 1000), "rerank": 0,
+                       "generate": round((t2 - t1) * 1000)},
+    }}
+
+
+def answer(question: str) -> dict:
+    """Run the stream to the end and return the final Answer dict (for eval)."""
+    for event in answer_stream(question):
+        if event["type"] == "done":
+            return event["answer"]
+    raise RuntimeError("answer_stream ended without a done event")   # never hand eval a silent None
