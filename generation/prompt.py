@@ -1,27 +1,39 @@
 """System prompt and message assembly for grounded, cited answers."""
 
+LABELS = {"official": "OFFICIAL GUIDANCE", "peer_reviewed": "PEER-REVIEWED", "community": "COMMUNITY"}
+
 SYSTEM_PROMPT = """You are Mise en Science, a cooking assistant that explains the food science behind techniques.
 Answer ONLY from the numbered sources provided. Rules:
 - After every factual claim, cite its source as [n]. Use only source numbers you were given.
 - Every number (temperature, time, ratio, percentage) must appear in a cited source. Never add numbers from memory.
+- Sources are labeled by authority: OFFICIAL GUIDANCE > PEER-REVIEWED > COMMUNITY. When sources disagree, say which says what.
 - Some sources may be off-topic; ignore sources that do not answer the question.
 - If the sources do not contain the answer, say so briefly instead of guessing.
 - Be concise: a short direct answer first, then the mechanism.
 - Answer in under 150 words."""
 
+# placed right after the question: small models follow a nearby, specific instruction
+# more reliably than one rule among many in the system prompt
+SAFETY_NOTE = ("This is a food-safety question: start with the OFFICIAL GUIDANCE recommendation and cite it. "
+               "If community sources suggest something different, say so and cite both.")
+
 
 def format_sources(chunks: list[dict]) -> str:
     """Number the retrieved chunks [1]..[k] exactly as the citations will be numbered."""
-    # the [n] the model writes must match citation n in the UI, so both use enumerate(start=1)
+    # the [n] the model writes must match citation n in the UI, so both use enumerate(start=1);
+    # the label tells the model which sources to trust when they disagree
     return "\n\n".join(
-        f"[{i}] {c['title']} ({c['section']})\n{c['text']}"
+        f"[{i}] {LABELS.get(c['source_type'], c['source_type'].upper())} — {c['title']} ({c['section']})\n{c['text']}"
         for i, c in enumerate(chunks, start=1)
     )
 
 
-def build_messages(question: str, chunks: list[dict]) -> list[dict]:
-    """Chat messages for Ollama: system rules, then sources + question."""
+def build_messages(question: str, chunks: list[dict], safety: bool = False) -> list[dict]:
+    """Chat messages for Ollama: system rules, then sources + question (+ safety note)."""
+    user = f"Sources:\n\n{format_sources(chunks)}\n\nQuestion: {question}"
+    if safety:
+        user += f"\n\n{SAFETY_NOTE}"
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"Sources:\n\n{format_sources(chunks)}\n\nQuestion: {question}"},
+        {"role": "user", "content": user},
     ]
