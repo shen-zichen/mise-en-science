@@ -57,6 +57,11 @@ def show_answer(result, timing=None):
     if numbers:
         st.warning("Not found in the sources: " + ", ".join(numbers))
 
+    # set by the backend for a safety question with no official source cited
+    if "missing_official_citation" in result["flags"]:
+        st.warning("Food safety question, but no official source (USDA / FDA) is cited. "
+                   "Check an official guide before you rely on this answer.")
+
     # sources the answer really cites go first; the rest are folded away
     used = cited_numbers(result["answer"])
     cited = [c for c in result["citations"] if c["n"] in used]
