@@ -29,7 +29,16 @@ DROP_WORDS = ("reference", "footnote", "associated data", "review board", "conse
               "literature cited", "further reading", "pre-publication", "correction note", "additional information",
               "additional points", "specifications table", "highlights", "popular scientific summary")
 DROP_TYPES = {"fn-group", "associated-data", "COI-statement", "contrib-info", "app", "supplementary-material"}
+# Subsections: the METHODS forms and these titles, whole title only, so "Bread Supplemented with ..." stays
+SUB_DROP = re.compile(
+    r"(?i)^(?:[\dIVX]+(?:\.\d+)*\.?\s+)?(?:conflicts?\s+of\s+interests?|competing\s+interests?|funding"
+    r"|financial\s+support(?:\s+and\s+sponsorship)?|credit\s+authorship\s+contribution\s+statement"
+    r"|author\s+contributions?|acknowledge?ments?|data\s+availability(?:\s+statement)?|ethics(?:\s+statement)?"
+    r"|supplementary\s+materials?)\s*:?$")
 KEYWORDS = ("abstract", "intro", "background", "result", "discuss", "conclu")
+# section field: label of the top-level heading, first match wins; the heading path stays in the prefix
+LABELS = (("abstract", ("abstract",)), ("introduction", ("introduction", "background")), ("results", ("result",)),
+          ("discussion", ("discuss",)), ("conclusion", ("conclu", "summary")))
 SECTION_NUMBER = re.compile(r"^[\dIVX]+(?:\.\d+)*\.?\s+")
 MAIN_ABSTRACT = "front/article-meta/abstract[not(@abstract-type)]"
 TYPED_MAIN_ABSTRACT = ("front/article-meta/abstract[@abstract-type='main' or @abstract-type='normal'"
@@ -69,7 +78,9 @@ def load_pmc(raw_dir: Path, count_tokens, log: Counter) -> list[dict]:
 
 def paper_groups(row: dict, root, count_tokens, log: Counter) -> list[dict]:
     """Abstract s0, body parts s1.. by XML position (dropped ones keep their number),
-    tables t0.. by XML order. Floats in <floats-group> go where a kept paragraph first cites them."""
+    tables t0.. by XML order. Floats in <floats-group> go after the paragraph that first cites them, or are
+    dropped when that citation is in a dropped section or subsection.
+    section is the label of the top-level heading; the heading path goes in the prefix."""
     title = normalize_text(row["title"])
     meta = {"title": row["title"], "source_url": row["source_url"], "pillar": row["pillar"],
             "license": row["license"], "source_type": "peer_reviewed"}
@@ -79,12 +90,13 @@ def paper_groups(row: dict, root, count_tokens, log: Counter) -> list[dict]:
 
     def part(nodes, index, path, flat=False):
         """Groups for one body part or subsection: one per run of paragraphs between subsections."""
-        section, paragraphs = " > ".join(path), []
+        heading_path, section, paragraphs = " > ".join(path), section_label(path[0]), []
 
         def flush():
             if paragraphs:
                 groups.append({"source": "pmc", "doc_id": row["pmcid"], "kind": "prose", "index": index,
-                               "section": section, "prefix": title if section == "Body" else f"{title}\n{section}",
+                               "section": section,
+                               "prefix": title if heading_path == "Body" else f"{title}\n{heading_path}",
                                "paragraphs": paragraphs[:], "meta": meta})
                 paragraphs.clear()
 
@@ -95,9 +107,14 @@ def paper_groups(row: dict, root, count_tokens, log: Counter) -> list[dict]:
                 elif kind == "sec":
                     flush()
                     heading = _heading(value)
-                    part(value, index, path + [heading] if heading else path)
+                    if METHODS.match(heading) or SUB_DROP.match(heading):
+                        log["dropped subsection", SECTION_NUMBER.sub("", heading)] += 1
+                        placed.update(_cited(value))
+                    else:
+                        part(value, index, path + [heading] if heading else path)
                 elif kind == "table":
-                    groups.extend(_table_group(value, table_number[value], section, title, row, meta, count_tokens))
+                    groups.extend(_table_group(value, table_number[value], heading_path, section, title, row, meta,
+                                               count_tokens))
                 else:
                     paragraphs.append(value)
                     for rid in rids:
@@ -118,10 +135,21 @@ def paper_groups(row: dict, root, count_tokens, log: Counter) -> list[dict]:
                 heading = _heading(sec)
                 if _keep(sec, heading, log):
                     part(sec, index, [heading])
+                else:
+                    placed.update(_cited(sec))
         else:  # untitled lead content before the first <sec>
             index += 1
             part(list(run), index, ["Body"])
     return groups
+
+
+def _cited(el) -> set[str]:
+    return {rid for x in el.iter("xref") for rid in (x.get("rid") or "").split()}
+
+
+def section_label(heading: str) -> str:
+    h = heading.lower()
+    return next((label for label, words in LABELS if any(w in h for w in words)), "body")
 
 
 def _keep(sec, heading: str, log: Counter) -> bool:
@@ -304,7 +332,7 @@ def _bracket(m, spans) -> str:
     return o + "; ".join(keep) + c if keep else CUT
 
 
-def _table_group(tw, k, path, title, row, meta, count_tokens) -> list[dict]:
+def _table_group(tw, k, path, section, title, row, meta, count_tokens) -> list[dict]:
     """One table as its own group of rows; no group when it has no <table> (an image)."""
     rows = [r for t in tw.iter("table") for r in linearize_table(t, _text)]
     if not rows:
@@ -318,4 +346,4 @@ def _table_group(tw, k, path, title, row, meta, count_tokens) -> list[dict]:
     elif foot:
         prefix += f"\n{foot}"
     return [{"source": "pmc", "doc_id": row["pmcid"], "kind": "table", "index": k,
-             "section": f"{path} > {label or 'Table'}", "prefix": prefix, "paragraphs": rows, "meta": meta}]
+             "section": section, "prefix": prefix, "paragraphs": rows, "meta": meta}]

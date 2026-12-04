@@ -241,6 +241,8 @@ def main() -> None:
     for kind in ("dropped", "kept without keyword"):
         mine = Counter({title: n for (k, title), n in sections.items() if k == kind})
         print(f"pmc top-level sections {kind}: {sum(mine.values())}, most common {mine.most_common(8)}")
+    nested = Counter({title: n for (k, title), n in sections.items() if k == "dropped subsection"})
+    print(f"pmc subsections dropped: {sum(nested.values())}, most common {nested.most_common(8)}")
     print(f"warning: {len(long_words)} words over 60 characters", long_words[:5])
 
 

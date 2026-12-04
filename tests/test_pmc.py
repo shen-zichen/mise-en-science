@@ -6,7 +6,7 @@ import pytest
 from lxml import etree
 
 from chunking import build_chunks, count_tokens
-from clean_pmc import paper_groups, read_manifest
+from clean_pmc import paper_groups, read_manifest, section_label
 
 FIXTURES = Path(__file__).parent / "fixtures" / "pmc"
 ROW = {"pmcid": "PMC1", "title": "A ℃ test paper", "source_url": "https://europepmc.org/article/PMC/PMC1",
@@ -106,10 +106,10 @@ def test_top_level_sections_are_kept_or_dropped_and_keep_their_numbers():
                       + sec("Data Availability", "<p>f</p>")
                       + sec("Future Perspectives", "<p>g</p>"))
     assert [(g["index"], g["section"], g["prefix"], g["paragraphs"]) for g in groups] == [
-        (1, "Body", TITLE, ["Lead text."]),
-        (2, "1. Introduction", f"{TITLE}\n1. Introduction", ["a"]),
-        (4, "Detection methods of HAAs", f"{TITLE}\nDetection methods of HAAs", ["c"]),
-        (9, "Future Perspectives", f"{TITLE}\nFuture Perspectives", ["g"])]
+        (1, "body", TITLE, ["Lead text."]),
+        (2, "introduction", f"{TITLE}\n1. Introduction", ["a"]),
+        (4, "body", f"{TITLE}\nDetection methods of HAAs", ["c"]),
+        (9, "body", f"{TITLE}\nFuture Perspectives", ["g"])]
     assert log == Counter({("dropped", "Material and methods"): 1, ("dropped", "Appendix A. Gene Sequencing Results"): 1,
                            ("dropped", "Notes"): 1, ("dropped", "(no title)"): 1, ("dropped", "Data Availability"): 1,
                            ("kept without keyword", "Detection methods of HAAs"): 1,
@@ -146,24 +146,58 @@ def test_back_matter_titles_are_dropped(title):
     assert prose(sec(title, "<p>x</p>")) == []
 
 
+@pytest.mark.parametrize("heading, label", [
+    ("Abstract", "abstract"), ("1. Introduction", "introduction"), ("BACKGROUND", "introduction"),
+    ("3. Results and Discussion", "results"), ("RESULTS", "results"), ("4. Discussion", "discussion"),
+    ("Discussion and Conclusions", "discussion"), ("5. Conclusions", "conclusion"),
+    ("Discussion and Results", "results"), ("Summary and Discussion", "discussion"),  # list order, not text order
+    ("Concluding remarks", "conclusion"), ("Summary", "conclusion"), ("Body", "body"), ("Nanotechnology", "body"),
+    ("Effects of cooking methods on the formation of volatile compounds", "body")])
+def test_section_label_comes_from_keywords_first_match_wins(heading, label):
+    assert section_label(heading) == label
+
+
+def test_section_label_uses_only_the_top_level_heading():
+    groups, _ = run(sec("Nanotechnology", sec("Results of trials", "<p>x</p><table-wrap><label>Table 1</label>"
+                                                                  "<table><tr><td>1</td></tr></table></table-wrap>")))
+    assert [(g["kind"], g["section"], g["prefix"]) for g in groups] == [
+        ("table", "body", f"{TITLE}\nNanotechnology > Results of trials > Table 1"),
+        ("prose", "body", f"{TITLE}\nNanotechnology > Results of trials")]
+
+
 def test_contribution_alone_does_not_drop_a_topic_section():
     assert prose(sec("Contribution of lipids to flavor", "<p>x</p>")) == ["x"]
+
+
+@pytest.mark.parametrize("title", [
+    "Materials and methods", "2.3. Material and Methods", "CRediT authorship contribution statement",
+    "Conflicts of interest", "Conflict of Interest:", "Competing interests", "Financial support and sponsorship",
+    "Funding", "Acknowledgements", "Author contributions", "Data availability statement", "Ethics statement",
+    "Supplementary material"])
+def test_methods_and_back_matter_subsections_are_dropped_on_a_whole_title_match(title):
+    assert results(sec(title, "<p>x</p>") + "<p>y</p>") == ["y"]
+
+
+@pytest.mark.parametrize("title", [
+    "Bread Supplemented with Fermented Pitaya", "Preference for degree of doneness", "Reference Intake for Energy",
+    "Method validation", "Method details", "Effects of cooking methods", "Funding of school meals"])
+def test_topic_subsections_with_those_words_stay(title):
+    assert results(sec(title, "<p>x</p>")) == ["x"]
 
 
 def test_real_appendix_is_dropped_before_its_results_keyword():  # fixture PMC10606517
     root = etree.parse(str(FIXTURES / "PMC10606517_sections.xml")).getroot()
     groups = paper_groups(read_manifest()["PMC10606517"], root, count_tokens, Counter())
     assert [(g["index"], g["section"]) for g in groups] == [
-        (1, "1. Introduction"), (3, "3. Results"), (4, "4. Discussion"), (5, "5. Conclusions")]  # 10 is back matter
+        (1, "introduction"), (3, "results"), (4, "discussion"), (5, "conclusion")]  # 10 is back matter
 
 
-def test_path_has_label_and_title_and_groups_run_between_subsections():
+def test_prefix_has_the_heading_path_and_groups_run_between_subsections():
     groups, _ = run(sec("Results", "<p>top</p>" + sec("Texture", "<p>t</p>", label="2.1")
                         + sec("Colour", "<p>c</p>") + "<p>tail</p>", label="2"))
-    assert [(g["section"], g["paragraphs"]) for g in groups] == [
-        ("2 Results", ["top"]), ("2 Results > 2.1 Texture", ["t"]), ("2 Results > Colour", ["c"]),
-        ("2 Results", ["tail"])]
-    assert groups[1]["prefix"] == f"{TITLE}\n2 Results > 2.1 Texture"
+    assert [(g["section"], g["prefix"], g["paragraphs"]) for g in groups] == [
+        ("results", f"{TITLE}\n2 Results", ["top"]), ("results", f"{TITLE}\n2 Results > 2.1 Texture", ["t"]),
+        ("results", f"{TITLE}\n2 Results > Colour", ["c"]), ("results", f"{TITLE}\n2 Results", ["tail"])]
     assert [c["id"] for c in build_chunks(groups, Counter())] == ["PMC1_s1_c0", "PMC1_s1_c1", "PMC1_s1_c2",
                                                                     "PMC1_s1_c3"]
 
@@ -174,7 +208,7 @@ def test_only_the_main_abstract_is_used_as_one_group():
                               "<sec><title>Results</title><p>What.</p><list><list-item><p>One.</p></list-item>"
                               "</list></sec></abstract><abstract abstract-type='graphical'><p>Pic.</p></abstract>")
     assert [(g["index"], g["section"], g["prefix"], g["paragraphs"]) for g in groups] == [
-        (0, "Abstract", f"{TITLE}\nAbstract", ["Why.", "What.", "One."])]
+        (0, "abstract", f"{TITLE}\nAbstract", ["Why.", "What.", "One."])]
     groups, _ = run("", front="<abstract abstract-type='teaser'><p>salt; meat</p></abstract>"
                               "<abstract abstract-type='main'><p>Main.</p></abstract>")
     assert [g["paragraphs"] for g in groups] == [["Main."]]
@@ -198,21 +232,35 @@ def test_a_list_inside_a_paragraph_splits_it():
                    " Then cool.</p>") == ["Steps are:", "1. Mix.", "Bake", "hot.", "Then cool."]
 
 
-def test_floats_go_after_the_first_citing_paragraph_in_a_kept_section():
-    fig = "<xref ref-type='fig' rid='f1'>Figure 1</xref>"
-    t1 = "<xref ref-type='table' rid='t1'>Table 1</xref>"
-    t2 = "<xref ref-type='table' rid='t2'>Table 2</xref>"
-    groups, _ = run(sec("Methods", f"<p>Made as in {fig}, {t1} and {t2}.</p>"
-                                   "<table-wrap id='t0'><label>Table 0</label><table><tr><td>m</td></tr></table>"
-                                   "</table-wrap>")
-                    + sec("Results", f"<p>Plain.</p><p>See {fig} and {t1}.</p><p>Again {fig}.</p>", label="3."),
-                    back="<floats-group><fig id='f1'><label>Figure 1</label><caption><p>Flow.</p></caption></fig>"
-                         "<table-wrap id='t1'><label>Table 1</label><table><tr><th>A</th></tr><tr><td>1</td></tr>"
-                         "</table></table-wrap><table-wrap id='t2'><label>Table 2</label><table><tr><th>B</th>"
-                         "</tr><tr><td>2</td></tr></table></table-wrap></floats-group>")
+FLOATS = ("<floats-group><fig id='f1'><label>Figure 1</label><caption><p>Flow.</p></caption></fig>"
+          + "".join(f"<table-wrap id='t{n}'><label>Table {n}</label><table><tr><th>{h}</th></tr><tr><td>{n}</td>"
+                    "</tr></table></table-wrap>" for n, h in ((1, "A"), (2, "B"), (3, "C")))
+          + "</floats-group>")
+
+
+def cite(rid, text):
+    return f"<xref ref-type='table' rid='{rid}'>{text}</xref>"
+
+
+def test_floats_go_where_first_cited_and_leave_with_a_dropped_section():
+    fig, t1, t2, t3 = cite("f1", "Figure 1"), cite("t1", "Table 1"), cite("t2", "Table 2"), cite("t3", "Table 3")
+    groups, _ = run(sec("Introduction", f"<p>Plain.</p><p>See {fig}.</p><p>Again {fig}.</p>", label="1.")
+                    + sec("Methods", f"<p>Made as in {fig}, {t1} and {t2}.</p>"  # Figure 1: cited first above
+                                     "<table-wrap id='t0'><label>Table 0</label><table><tr><td>m</td></tr></table>"
+                                     "</table-wrap>")
+                    + sec("Results", f"<p>Shown in {t1} and {t3}.</p>", label="3."), back=FLOATS)
     assert [(g["kind"], g["index"], g["section"], g["paragraphs"]) for g in groups] == [
-        ("table", 1, "3. Results > Table 1", [("A: 1",)]),
-        ("prose", 2, "3. Results", ["Plain.", "See Figure 1 and Table 1.", "Figure 1: Flow.", "Again Figure 1."])]
+        ("prose", 1, "introduction", ["Plain.", "See Figure 1.", "Figure 1: Flow.", "Again Figure 1."]),
+        ("table", 3, "results", [("C: 3",)]),
+        ("prose", 3, "results", ["Shown in Table 1 and Table 3."])]
+
+
+def test_a_dropped_subsection_takes_its_floats_and_is_logged():
+    t1 = cite("t1", "Table 1")
+    groups, log = run(sec("Results", "<p>top</p>" + sec("Materials and methods", f"<p>m {t1}</p>", label="3.1")
+                          + f"<p>Later {t1}.</p>"), back=FLOATS)
+    assert [(g["kind"], g["paragraphs"]) for g in groups] == [("prose", ["top"]), ("prose", ["Later Table 1."])]
+    assert log["dropped subsection", "Materials and methods"] == 1
 
 
 def table(inner, label="<label>Table 1.</label>", caption="<caption><p>Salt by day.</p></caption>", foot=""):
@@ -225,9 +273,9 @@ def test_table_prefix_section_and_footnote():
            "<td>2.1<sup><xref ref-type='table-fn' rid='a'>a</xref></sup><break/>mg</td></tr></tbody></table>"
     [g] = table(rows, foot="<table-wrap-foot><fn id='a'><label>a</label><p>Means of 3.</p></fn></table-wrap-foot>")
     assert (g["index"], g["section"], g["prefix"], g["paragraphs"]) == (
-        0, "Results > Table 1", f"{TITLE}\nResults > Table 1: Salt by day.\na Means of 3.", [("Day: 1", "Salt: 2.1 mg")])
+        0, "results", f"{TITLE}\nResults > Table 1: Salt by day.\na Means of 3.", [("Day: 1", "Salt: 2.1 mg")])
     [g] = table(rows, label="")
-    assert (g["section"], g["prefix"]) == ("Results > Table", f"{TITLE}\nResults > Salt by day.")
+    assert (g["section"], g["prefix"]) == ("results", f"{TITLE}\nResults > Salt by day.")
     [g] = table(rows, label="", caption="")
     assert g["prefix"] == f"{TITLE}\nResults"
 
@@ -263,7 +311,8 @@ def test_real_table_with_merged_cells_two_header_rows_and_group_rows():  # fixtu
     root = etree.parse(str(FIXTURES / "PMC10706749_table2.xml")).getroot()
     [t] = [g for g in paper_groups(read_manifest()["PMC10706749"], root, count_tokens, Counter())
            if g["kind"] == "table"]
-    assert t["section"].endswith("> 3.3.2. SDS-PAGE Patterns > Table 2")
+    assert t["section"] == "results"
+    assert "> 3.3.2. SDS-PAGE Patterns > Table 2: " in t["prefix"]
     assert t["paragraphs"][0][:3] == ("Group: Before digestion", "Bands Number: 1",
                                       "Relative Intensities / R: 1.527 ± 0.079 ^a")
     assert Counter(r[0] for r in t["paragraphs"]) == {"Group: Before digestion": 9, "Group: After G digestion": 7}
