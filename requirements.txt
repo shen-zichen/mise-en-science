@@ -21,12 +21,14 @@ httpx2==2.17.0
 huggingface-hub==2.5.0
 hyperframe==6.1.0
 idna==3.20
+iniconfig==2.3.1
 itsdangerous==2.2.0
 jinja2==3.1.6
 joblib==1.6.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 kernels==0.19.1
+lxml==6.2.1
 markdown-it-py==4.3.0
 markupsafe==3.0.4
 mdurl==0.1.2
@@ -37,6 +39,7 @@ numpy==2.5.5
 packaging==26.4
 pandas==3.1.2
 pillow==13.0.0
+pluggy==1.7.0
 portalocker==4.4.2
 protobuf==7.36.2
 pyarrow==26.0.1
@@ -44,6 +47,7 @@ pydantic==2.14.4
 pydantic-core==2.50.5
 pydeck==0.9.3
 pygments==2.21.0
+pytest==9.2.0
 python-dateutil==4.0.0
 python-multipart==0.0.34
 pyyaml==6.0.4

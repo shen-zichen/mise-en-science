@@ -1,0 +1,203 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<article>
+  <!-- Cut from PMC10706749 (10.3390/foods12234322), Europe PMC open access, license CC BY 4.0. Test data only. -->
+  <front>
+    <article-meta>
+      <title-group>
+        <article-title>Cooking-Induced Oxidation and Structural Changes in Chicken Protein: Their Impact on In Vitro Gastrointestinal Digestion and Intestinal Flora Fermentation Characteristics</article-title>
+      </title-group>
+    </article-meta>
+  </front>
+  <body>
+    <sec id="sec3-foods-12-04322" disp-level="1">
+      <title>3. Results and Discussion</title>
+      <sec id="sec3dot3-foods-12-04322" disp-level="2">
+        <title>3.3. Impact of Various Cooking Methods on Digestive Characteristics of Chicken Protein</title>
+        <sec id="sec3dot3dot2-foods-12-04322" disp-level="3">
+          <title>3.3.2. SDS-PAGE Patterns</title>
+          <p>As seen in <xref rid="foods-12-04322-f003" ref-type="fig">Figure 3</xref>B and <xref rid="foods-12-04322-t002" ref-type="table">Table 2</xref>, the relative intensities of band 1, 2, 3, 5 and 6 (25 kD to 180 kD) of the meat samples from all cooking treatments decreased significantly (<italic>p</italic> &lt; 0.05) before digestion, indicating that cooking treatments easily decomposed high-molecular-weight proteins into smaller peptides or free amino acids. Furthermore, band 1 (180 kD), 2 (100 kD), and 3 (55 kD) indicated that the relative intensities of RS, SF, and DF groups were significantly weaker than the BO and MW groups. Among them, the DF group showed the lowest relative intensity (<italic>p</italic> &lt; 0.05). In <xref rid="sec3dot1-foods-12-04322" ref-type="sec">Section 3.1</xref>, the SF, RS, and DF groups exhibited higher degrees of protein oxidation, which might contribute to the degradation of high-molecular-weight protein structures such as myosin heavy chains and paramyosin. This was also consistent with the changes in protein secondary structure observed in <xref rid="sec3dot2dot2-foods-12-04322" ref-type="sec">Section 3.2.2</xref>. Previous studies have also reported similar phenomena [<xref rid="B42-foods-12-04322" ref-type="bibr">42</xref>,<xref rid="B43-foods-12-04322" ref-type="bibr">43</xref>], indicating that the band intensities of pork proteins with a high molecular weight decreased significantly with increasing cooking temperature. However, for low-molecular-weight band intensities of 6, 7, 8 and 9 (10 kD to 15 kD), no significant difference was observed between the SF, RS and DF groups, and some band intensities were even slightly stronger than the BO and MW groups (<italic>p</italic> &gt; 0.05). It indicated that high-temperature treatment might degrade high-molecular-weight proteins into lower-molecular-weight proteins such as myosin light chains.</p>
+          <table-wrap id="foods-12-04322-t002" position="float">
+            <?disp-level 4?>
+            <label>Table 2</label>
+            <caption>
+              <p>SDS–PAGE relative band intensities of chicken protein before and after in vitro digestion under different cooking methods.</p>
+            </caption>
+            <table frame="hsides" rules="groups">
+              <thead>
+                <tr>
+                  <th rowspan="2" align="center" valign="middle" style="border-top:solid thin;border-bottom:solid thin" colspan="1">Bands Number</th>
+                  <th colspan="6" align="center" valign="middle" style="border-top:solid thin;border-bottom:solid thin" rowspan="1">Relative Intensities</th>
+                </tr>
+                <tr>
+                  <th align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">R</th>
+                  <th align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">BO</th>
+                  <th align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">RS</th>
+                  <th align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">MW</th>
+                  <th align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">SF</th>
+                  <th align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">DF</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="7" align="center" valign="middle" rowspan="1">Before digestion</td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.527 ± 0.079 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.269 ± 0.059 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.645 ± 0.027 <sup>d</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.170 ± 0.054 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.910 ± 0.027 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.430 ± 0.019 <sup>e</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">2</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.244 ± 0.179 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.826 ± 0.105 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.598 ± 0.083 <sup>bcd</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.691 ± 0.092 <sup>bc</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.429 ± 0.059 <sup>cd</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.241 ± 0.022 <sup>d</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">3</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.905 ± 0.054 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.612 ± 0.038 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.454 ± 0.030 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.588 ± 0.038 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.452 ± 0.025 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.354 ± 0.020 <sup>c</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">4</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.870 ± 0.045 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.830 ± 0.071 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.544 ± 0.076 <sup>bc</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.746 ± 0.063 <sup>ab</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.432 ± 0.057 <sup>cd</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.264 ± 0.032 <sup>d</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">5</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.952 ± 0.020 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.543 ± 0.036 <sup>cd</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.473 ± 0.034 <sup>d</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.540 ± 0.035 <sup>cd</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.699 ± 0.045 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.634 ± 0.032 <sup>bc</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">6</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.972 ± 0.080 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.537 ± 0.030 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.631 ± 0.032 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.500 ± 0.030 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.520 ± 0.022 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.487 ± 0.023 <sup>b</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">7</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.610 ± 0.032 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.718 ± 0.029 <sup>ab</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.717 ± 0.035 <sup>ab</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.662 ± 0.034 <sup>ab</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.730 ± 0.037 <sup>ab</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.760 ± 0.030 <sup>a</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">8</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.526 ± 0.028 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.485 ± 0.021 <sup>ab</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.471 ± 0.024 <sup>ab</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.327 ± 0.024 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.417 ± 0.026 <sup>bc</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">1.418 ± 0.031 <sup>bc</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">9</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.515 ± 0.052 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.234 ± 0.021 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.356 ± 0.047 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.236 ± 0.015 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.344 ± 0.015 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.484 ± 0.036 <sup>a</sup></td>
+                </tr>
+                <tr>
+                  <td colspan="7" align="center" valign="middle" rowspan="1">After G digestion</td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">10</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.711 ± 0.048 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.154 ± 0.004 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.158 ± 0.009 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.281 ± 0.012 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.176 ± 0.003 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.053 ± 0.001 <sup>d</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">11</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.732 ± 0.073 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.299 ± 0.031 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.469 ± 0.049 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.535 ± 0.055 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.299 ± 0.030 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.184 ± 0.019 <sup>c</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">12</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.733 ± 0.090 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.460 ± 0.041 <sup>bc</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.308 ± 0.013 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.537 ± 0.055 <sup>b</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.429 ± 0.037 <sup>bc</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.341 ± 0.036 <sup>c</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">13</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.401 ± 0.018 <sup>bc</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.447 ± 0.017 <sup>ab</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.309 ± 0.010 <sup>d</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.475 ± 0.015 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.391 ± 0.009 <sup>c</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.318 ± 0.009 <sup>d</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">14</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.495 ± 0.052 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.574 ± 0.063 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.486 ± 0.046 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.590 ± 0.071 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.487 ± 0.047 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.436 ± 0.053 <sup>a</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">15</td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.588 ± 0.095 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.697 ± 0.091 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.643 ± 0.091 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.867 ± 0.114 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.750 ± 0.098 <sup>a</sup></td>
+                  <td align="center" valign="middle" rowspan="1" colspan="1">0.703 ± 0.083 <sup>a</sup></td>
+                </tr>
+                <tr>
+                  <td align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">16</td>
+                  <td align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">1.131 ± 0.030 <sup>cd</sup></td>
+                  <td align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">1.202 ± 0.019 <sup>bc</sup></td>
+                  <td align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">1.288 ± 0.010 <sup>b</sup></td>
+                  <td align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">1.520 ± 0.079 <sup>a</sup></td>
+                  <td align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">1.037 ± 0.041 <sup>d</sup></td>
+                  <td align="center" valign="middle" style="border-bottom:solid thin" rowspan="1" colspan="1">0.875 ± 0.044 <sup>e</sup></td>
+                </tr>
+              </tbody>
+            </table>
+            <table-wrap-foot>
+              <fn id="fn3">
+                <p>Values are shown as means ± SD from triplicate determinations. R: uncooked raw meat. BO: boiling. RS: roasting. MW: microwaving. SF: stir-frying. DF: deep-frying. G: gastric digestion. Different lowercase letters indicate statistically significant differences within a row (<italic>p</italic> &lt; 0.05).</p>
+              </fn>
+            </table-wrap-foot>
+          </table-wrap>
+        </sec>
+      </sec>
+    </sec>
+  </body>
+</article>
