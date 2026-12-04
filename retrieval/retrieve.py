@@ -53,25 +53,49 @@ def rrf_fuse(rankings: list[list[dict]], k_rrf: int = RRF_K) -> list[dict]:
     )
 
 
-def cap_per_doc(ranked: list[dict], k: int, per_doc: int = 2) -> list[dict]:
-    """First k chunks, at most per_doc from the same source document."""
-    # title identifies the SA question / paper / official page; chunks of one source
-    # share a prefix and would otherwise crowd the top-k
-    doc_counts = Counter()
-    capped = []
-    for chunk in ranked:
+SLOTS = {"official": 1, "peer_reviewed": 2}   # reserved places, filled only from the candidate pool
+
+
+def select(ranked: list[dict], k: int, per_doc: int = 2, slots: dict | None = SLOTS) -> list[dict]:
+    """Top-k with reserved places for authoritative sources that made the candidate pool."""
+    doc_counts, chosen, chosen_ids = Counter(), [], set()
+
+    def take(chunk: dict) -> bool:
+        """Add a chunk unless it is already chosen, its source document is full, or k is reached."""
         doc = (chunk["source_type"], chunk["title"])
-        if doc_counts[doc] < per_doc:
-            capped.append(chunk)
-            doc_counts[doc] += 1
-        if len(capped) >= k:
+        if chunk["id"] in chosen_ids or doc_counts[doc] >= per_doc or len(chosen) >= k:
+            return False
+        chosen.append(chunk)
+        chosen_ids.add(chunk["id"])
+        doc_counts[doc] += 1
+        return True
+
+    # 1. reserved places: only chunks already in `ranked` qualify, so being in the candidate
+    #   pool (top-n of a retriever) is the relevance floor; nothing irrelevant is forced in
+    for source_type, n in (slots or {}).items():
+        if n <= 0:                                   # a zero slot means "reserve nothing"
+            continue
+        taken = 0
+        for chunk in ranked:
+            if chunk["source_type"] == source_type and take(chunk):
+                taken += 1
+                if taken == n:
+                    break
+
+    # 2. everything else in fused order; unfilled reserved places go to the next-best chunks
+    for chunk in ranked:
+        if len(chosen) >= k:
             break
-    return capped
+        take(chunk)
+
+    # 3. back to relevance order, so citation numbers follow the ranking rather than the slot order
+    pos = {c["id"]: i for i, c in enumerate(ranked)}
+    return sorted(chosen, key=lambda c: pos[c["id"]])
 
 
-def retrieve(question: str, k: int = 5, mode: str = "hybrid",
-             candidates: int = 50, per_doc: int = 2) -> list[dict]:
-    """Top-k chunks. mode = "dense" (baseline), "bm25", or "hybrid" (RRF of both)."""
+def retrieve(question: str, k: int = 5, mode: str = "hybrid", candidates: int = 50,
+             per_doc: int = 2, slots: dict | None = SLOTS) -> list[dict]:
+    """Top-k chunks. mode = "dense" (baseline), "bm25", or "hybrid"; slots=None disables reserved places."""
     if mode == "dense":
         ranked = dense_search(question, candidates)
     elif mode == "bm25":
@@ -80,5 +104,4 @@ def retrieve(question: str, k: int = 5, mode: str = "hybrid",
         ranked = rrf_fuse([dense_search(question, candidates), bm25_search(question, candidates)])
     else:
         raise ValueError(f"unknown mode: {mode}")
-    # the same cap for every mode, so dense / bm25 / hybrid compare fairly in eval
-    return cap_per_doc(ranked, k, per_doc)
+    return select(ranked, k, per_doc, slots)
