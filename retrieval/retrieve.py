@@ -1,7 +1,9 @@
 """Hybrid retrieve(): dense (bge + Qdrant) and BM25, fused by reciprocal rank, capped per source document."""
 import atexit
+import re
 from collections import Counter, defaultdict
 
+from qdrant_client.models import FieldCondition, Filter, MatchValue
 from sentence_transformers import SentenceTransformer
 
 from retrieval.bm25 import bm25_search
@@ -53,6 +55,32 @@ def rrf_fuse(rankings: list[list[dict]], k_rrf: int = RRF_K) -> list[dict]:
     )
 
 
+SAFETY_RE = re.compile(
+    r"\b(safe|safety|unsafe|food poisoning|bacteria|salmonella|e\.? ?coli|listeria|botulism"
+    r"|raw|rare|pink|undercook\w*|internal temp\w*|temperature\w*|degrees?"
+    r"|leftover\w*|thaw\w*|refrigerat\w*|fridge|freez\w*|spoil\w*|expir\w*"
+    r"|canning|canned|pressure can\w*|curing|cured|nitrite\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def is_safety_question(question: str) -> bool:
+    """Broad on purpose: a false positive only adds one official chunk."""
+    return SAFETY_RE.search(question) is not None
+
+
+def official_search(question: str, n: int = 1) -> list[dict]:
+    """Best official chunks for a question, searched among official chunks only."""
+    vec = _get_model().encode(QUERY_INSTRUCTION + question, normalize_embeddings=True)
+    # the filter searches the few hundred official chunks directly, so their rank among
+    # all ~85k chunks no longer matters
+    only_official = Filter(must=[FieldCondition(key="source_type", match=MatchValue(value="official"))])
+    hits = _get_client().query_points(
+        COLLECTION, query=vec.tolist(), limit=n, query_filter=only_official
+    ).points
+    return [{**h.payload, "score": h.score} for h in hits]
+
+
 SLOTS = {"official": 1, "peer_reviewed": 2}   # reserved places, filled only from the candidate pool
 
 
@@ -71,7 +99,7 @@ def select(ranked: list[dict], k: int, per_doc: int = 2, slots: dict | None = SL
         return True
 
     # 1. reserved places: only chunks already in `ranked` qualify, so being in the candidate
-    #   pool (top-n of a retriever) is the relevance floor; nothing irrelevant is forced in
+    #    pool (top-n of a retriever) is the relevance floor; nothing irrelevant is forced in
     for source_type, n in (slots or {}).items():
         if n <= 0:                                   # a zero slot means "reserve nothing"
             continue
@@ -94,8 +122,10 @@ def select(ranked: list[dict], k: int, per_doc: int = 2, slots: dict | None = SL
 
 
 def retrieve(question: str, k: int = 5, mode: str = "hybrid", candidates: int = 50,
-             per_doc: int = 2, slots: dict | None = SLOTS) -> list[dict]:
-    """Top-k chunks. mode = "dense" (baseline), "bm25", or "hybrid"; slots=None disables reserved places."""
+             per_doc: int = 2, slots: dict | None = SLOTS, safety: bool | None = None) -> list[dict]:
+    """Top-k chunks. mode = "dense" (baseline), "bm25", or "hybrid".
+    slots=None disables reserved places; safety=None auto-detects, True/False forces it
+    (for an eval baseline use mode="dense", slots=None, safety=False)."""
     if mode == "dense":
         ranked = dense_search(question, candidates)
     elif mode == "bm25":
@@ -104,4 +134,20 @@ def retrieve(question: str, k: int = 5, mode: str = "hybrid", candidates: int = 
         ranked = rrf_fuse([dense_search(question, candidates), bm25_search(question, candidates)])
     else:
         raise ValueError(f"unknown mode: {mode}")
-    return select(ranked, k, per_doc, slots)
+    chosen = select(ranked, k, per_doc, slots)
+
+    if safety is None:
+        safety = is_safety_question(question)
+    if safety:
+        # safety questions must be able to cite official guidance, even when it ranked too low
+        if not any(c["source_type"] == "official" for c in chosen):
+            forced = official_search(question, 1)
+            if forced:
+                if len(chosen) >= k:
+                    chosen[-1] = forced[0]           # replace the weakest chunk
+                else:
+                    chosen.append(forced[0])         # room left (or nothing found at all)
+        # official first: models favour early sources, and [1] is what readers see first;
+        # sort() is stable, so the other chunks keep their relevance order
+        chosen.sort(key=lambda c: c["source_type"] != "official")
+    return chosen
