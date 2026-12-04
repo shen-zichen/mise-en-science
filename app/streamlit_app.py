@@ -81,7 +81,12 @@ def show_answer(result, timing=None):
         st.caption(result["quip"])
 
     if timing:
-        st.caption(f"First words: {timing['first']:.1f} s · Total: {timing['total']:.1f} s")
+        # UI times count from the click; backend first_token counts from the end of retrieval
+        ms = result.get("latency_ms", {})
+        st.caption(
+            f"First words: {timing['first']:.1f} s · Total: {timing['total']:.1f} s"
+            f" · Retrieve: {ms.get('retrieve', 0) / 1000:.1f} s"
+            f" · Model first token: {ms.get('first_token', 0) / 1000:.1f} s")
 
 
 def ask(question):
