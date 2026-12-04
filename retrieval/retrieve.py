@@ -1,10 +1,15 @@
-"""Dense-only retrieve() for the mmmvp: bge query vector -> Qdrant -> per-document cap."""
-from collections import Counter
+"""Hybrid retrieve(): dense (bge + Qdrant) and BM25, fused by reciprocal rank, capped per source document."""
+import atexit
+import re
+from collections import Counter, defaultdict
 
-from networkx import hits
+from qdrant_client.models import FieldCondition, Filter, MatchValue
 from sentence_transformers import SentenceTransformer
 
+from retrieval.bm25 import bm25_search
 from retrieval.index import COLLECTION, MODEL_NAME, QUERY_INSTRUCTION, get_client, pick_device
+
+RRF_K = 60                  # smoothing constant from the original RRF paper
 
 _model = None
 _client = None
@@ -23,22 +28,126 @@ def _get_client():
     global _client
     if _client is None:
         _client = get_client()
+        atexit.register(_client.close)            # close before Python starts tearing down
     return _client
 
 
-def retrieve(question: str, k: int = 5, candidates: int = 20, per_doc: int = 2) -> list[dict]:
-    """Top-k chunks for a question; at most per_doc chunks from the same source document."""
+def dense_search(question: str, n: int = 50) -> list[dict]:
+    """Top-n chunks by embedding similarity, best first (chunk dicts + "score")."""
     vec = _get_model().encode(QUERY_INSTRUCTION + question, normalize_embeddings=True)
-    hits = _get_client().query_points(COLLECTION, query=vec.tolist(), limit=candidates).points
-    results, per_doc_count = [], Counter()
-    for h in hits:
-        doc = (h.payload["source_type"], h.payload["title"])   # title identifies the question / paper
-        # TODO: skip if this doc already has per_doc chunks; otherwise count it
-        if per_doc_count[doc] >= per_doc:
+    hits = _get_client().query_points(COLLECTION, query=vec.tolist(), limit=n).points
+    return [{**h.payload, "score": h.score} for h in hits]
+
+
+def rrf_fuse(rankings: list[list[dict]], k_rrf: int = RRF_K) -> list[dict]:
+    """Merge ranked lists by reciprocal rank; best first, "score" = fused score."""
+    # cosine (~0.7) and BM25 (~10) scores are on different scales, so only ranks are combined
+    scores, chunks = defaultdict(float), {}
+    for ranking in rankings:
+        for rank, chunk in enumerate(ranking, start=1):
+            scores[chunk["id"]] += 1 / (k_rrf + rank)   # a chunk missing from a list adds nothing
+            chunks[chunk["id"]] = chunk
+    # sorted() is stable: ties keep first-seen order (dense before BM25), so results are repeatable
+    return sorted(
+        ({**chunks[cid], "score": score} for cid, score in scores.items()),
+        key=lambda c: c["score"],
+        reverse=True,
+    )
+
+
+SAFETY_RE = re.compile(
+    r"\b(safe|safety|unsafe|food poisoning|bacteria|salmonella|e\.? ?coli|listeria|botulism"
+    r"|raw|rare|pink|undercook\w*|internal temp\w*|temperature\w*|degrees?"
+    r"|leftover\w*|thaw\w*|refrigerat\w*|fridge|freez\w*|spoil\w*|expir\w*"
+    r"|canning|canned|pressure can\w*|curing|cured|nitrite\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def is_safety_question(question: str) -> bool:
+    """Broad on purpose: a false positive only adds one official chunk."""
+    return SAFETY_RE.search(question) is not None
+
+
+def official_search(question: str, n: int = 1) -> list[dict]:
+    """Best official chunks for a question, searched among official chunks only."""
+    vec = _get_model().encode(QUERY_INSTRUCTION + question, normalize_embeddings=True)
+    # the filter searches the few hundred official chunks directly, so their rank among
+    # all ~85k chunks no longer matters
+    only_official = Filter(must=[FieldCondition(key="source_type", match=MatchValue(value="official"))])
+    hits = _get_client().query_points(
+        COLLECTION, query=vec.tolist(), limit=n, query_filter=only_official
+    ).points
+    return [{**h.payload, "score": h.score} for h in hits]
+
+
+SLOTS = {"official": 1, "peer_reviewed": 2}   # reserved places, filled only from the candidate pool
+
+
+def select(ranked: list[dict], k: int, per_doc: int = 2, slots: dict | None = SLOTS) -> list[dict]:
+    """Top-k with reserved places for authoritative sources that made the candidate pool."""
+    doc_counts, chosen, chosen_ids = Counter(), [], set()
+
+    def take(chunk: dict) -> bool:
+        """Add a chunk unless it is already chosen, its source document is full, or k is reached."""
+        doc = (chunk["source_type"], chunk["title"])
+        if chunk["id"] in chosen_ids or doc_counts[doc] >= per_doc or len(chosen) >= k:
+            return False
+        chosen.append(chunk)
+        chosen_ids.add(chunk["id"])
+        doc_counts[doc] += 1
+        return True
+
+    # 1. reserved places: only chunks already in `ranked` qualify, so being in the candidate
+    #    pool (top-n of a retriever) is the relevance floor; nothing irrelevant is forced in
+    for source_type, n in (slots or {}).items():
+        if n <= 0:                                   # a zero slot means "reserve nothing"
             continue
-        per_doc_count[doc] += 1
-        # TODO: append {**h.payload, "score": h.score}; stop when len(results) == k
-        results.append({**h.payload, "score": h.score})
-        if len(results) == k:
+        taken = 0
+        for chunk in ranked:
+            if chunk["source_type"] == source_type and take(chunk):
+                taken += 1
+                if taken == n:
+                    break
+
+    # 2. everything else in fused order; unfilled reserved places go to the next-best chunks
+    for chunk in ranked:
+        if len(chosen) >= k:
             break
-    return results
+        take(chunk)
+
+    # 3. back to relevance order, so citation numbers follow the ranking rather than the slot order
+    pos = {c["id"]: i for i, c in enumerate(ranked)}
+    return sorted(chosen, key=lambda c: pos[c["id"]])
+
+
+def retrieve(question: str, k: int = 5, mode: str = "hybrid", candidates: int = 50,
+             per_doc: int = 2, slots: dict | None = SLOTS, safety: bool | None = None) -> list[dict]:
+    """Top-k chunks. mode = "dense" (baseline), "bm25", or "hybrid".
+    slots=None disables reserved places; safety=None auto-detects, True/False forces it
+    (for an eval baseline use mode="dense", slots=None, safety=False)."""
+    if mode == "dense":
+        ranked = dense_search(question, candidates)
+    elif mode == "bm25":
+        ranked = bm25_search(question, candidates)
+    elif mode == "hybrid":
+        ranked = rrf_fuse([dense_search(question, candidates), bm25_search(question, candidates)])
+    else:
+        raise ValueError(f"unknown mode: {mode}")
+    chosen = select(ranked, k, per_doc, slots)
+
+    if safety is None:
+        safety = is_safety_question(question)
+    if safety:
+        # safety questions must be able to cite official guidance, even when it ranked too low
+        if not any(c["source_type"] == "official" for c in chosen):
+            forced = official_search(question, 1)
+            if forced:
+                if len(chosen) >= k:
+                    chosen[-1] = forced[0]           # replace the weakest chunk
+                else:
+                    chosen.append(forced[0])         # room left (or nothing found at all)
+        # official first: models favour early sources, and [1] is what readers see first;
+        # sort() is stable, so the other chunks keep their relevance order
+        chosen.sort(key=lambda c: c["source_type"] != "official")
+    return chosen
