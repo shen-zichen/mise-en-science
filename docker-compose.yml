@@ -1,0 +1,50 @@
+# Three services: the Streamlit app, Qdrant (vector DB) and Ollama (LLM).
+# On the GCP VM:  docker compose up -d
+# On a Mac (Ollama runs on the Mac itself, see .env.example):  docker compose up app qdrant
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      # service name works as a host name inside compose; .env can change it
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+    volumes:
+      - ./data:/code/data:ro                  # chunks.jsonl, for BM25 and the index script
+      - hf_cache:/root/.cache/huggingface     # keep the bge model, don't download it each start
+    depends_on:
+      - qdrant
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3              # same minor version as qdrant-client
+    ports:
+      - "127.0.0.1:6333:6333"                 # only this machine, for building the index
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.40.19              # same version we tested on the Mac
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"                 # never unload the model
+      OLLAMA_CONTEXT_LENGTH: "8192"           # same as num_ctx in answer.py
+    volumes:
+      - ollama_models:/root/.ollama           # qwen3:8b is pulled once and kept here
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  qdrant_data:
+  ollama_models:
+  hf_cache:
