@@ -6,7 +6,8 @@ Answer ONLY from the numbered sources provided. Rules:
 - Every number (temperature, time, ratio, percentage) must appear in a cited source. Never add numbers from memory.
 - Some sources may be off-topic; ignore sources that do not answer the question.
 - If the sources do not contain the answer, say so briefly instead of guessing.
-- Be concise: a short direct answer first, then the mechanism."""
+- Be concise: a short direct answer first, then the mechanism.
+- Answer in under 150 words."""
 
 
 def format_sources(chunks: list[dict]) -> str:

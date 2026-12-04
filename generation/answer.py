@@ -13,6 +13,7 @@ from retrieval.retrieve import retrieve
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")   # Docker sets the ollama service URL
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen3:8b")
 TOP_K = 6
+MAX_NEW_TOKENS = 400        # hard cap behind the prompt's 150-word rule
 
 
 def make_citations(chunks: list[dict]) -> list[dict]:
@@ -42,9 +43,14 @@ def answer_stream(question: str) -> Iterator[dict]:
         "messages": build_messages(question, chunks),
         "stream": True,
         "think": False,                                    # no Qwen3 reasoning dump
-        "options": {"temperature": 0.2, "num_ctx": 8192},  # default context is too short
+        "options": {
+            "temperature": 0.2,
+            "num_ctx": 8192,                               # default context is too short
+            "num_predict": MAX_NEW_TOKENS,                 # answer length drives latency
+        },
     }
     parts = []
+    t_first = None                                         # when the user sees the first word
     with requests.post(f"{OLLAMA_URL}/api/chat", json=payload, stream=True, timeout=120) as r:
         r.raise_for_status()
         for line in r.iter_lines():                        # one JSON object per line
@@ -55,6 +61,8 @@ def answer_stream(question: str) -> Iterator[dict]:
                 raise RuntimeError(f"Ollama error: {data['error']}")
             text = data.get("message", {}).get("content")
             if text:
+                if t_first is None:
+                    t_first = time.time()
                 parts.append(text)
                 yield {"type": "token", "text": text}      # key is "text", as agreed with the UI
             if data.get("done"):
@@ -71,8 +79,12 @@ def answer_stream(question: str) -> Iterator[dict]:
         "citations": citations,
         "flags": flags,
         "quip": "",
-        "latency_ms": {"retrieve": round((t1 - t0) * 1000), "rerank": 0,
-                       "generate": round((t2 - t1) * 1000)},
+        "latency_ms": {
+            "retrieve": round((t1 - t0) * 1000),
+            "rerank": 0,
+            "first_token": round(((t_first or t2) - t1) * 1000),   # measured from the end of retrieval
+            "generate": round((t2 - t1) * 1000),
+        },
     }}
 
 
