@@ -27,7 +27,6 @@ Mise en Science is a fully local RAG assistant that answers cooking questions wi
 - [ ] LLMs entirely local (GCP or bare metal); no external LLM APIs
 - [ ] Clickable citations to the source article and passage
 - [ ] Systems diagram in the writeup
-- [ ] Code entirely written by us + models we serve
 - [ ] Docker containerization; README.md with setup and run steps (README setup + data steps done; Docker pending)
 - [ ] Public endpoint reachable during live grading (an IP is fine). Static IP reserved: `34.55.1.116`; port set at deploy
 - [ ] Writeup PDF in the course LaTeX template, with a contributions section
@@ -237,14 +236,12 @@ Soft targets may be relaxed if time or technique falls short; **every change is 
 - Never commit `data/`. Never run `europepmc.py --refresh` unless the team decides to update the corpus (then commit the new manifest).
 - One branch per task → pull request → another teammate looks before merge. Work in your own folder (`app/`, `eval/`, `retrieval/`, `generation/`) and `git pull` often.
 - Only Zichen edits DECISIONS.md.
-- Code is written by the team: Copilot inline completions off. One shared AI-assistance paragraph in the writeup's contributions section; confirm the AI-use policy with Karl or a TA.
 - Change §8 only by team agreement.
 
 ## 13. Open questions
 
 - USDA/FDA: final URL list and page-to-chunk rule (Chen).
 - Safety rule: exact keyword list, and what to do when no `official` chunk matches (show a warning?).
-- AI-use policy: email Karl or a TA (who?).
 - Does community-chunk volume crowd out peer-reviewed results? Measure in eval; per-source quotas in `retrieve()` if needed.
 
 ## 14. Decision log (newest first)
