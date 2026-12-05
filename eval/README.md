@@ -6,8 +6,8 @@ Each of us writes **25 questions** in `eval/questions/<name>.csv` (copy `eval/qu
 
 1. A script collects the passages that the five retrieval configurations in DECISIONS §11 return for each question (about 16 per question).
 2. An LLM (Claude) grades every passage 0 / 1 / 2, with a one-line reason and the sentence it relied on.
-3. You **review the grades for your own questions** on a local HTML page (double-click to open, nothing to install): confirm or change each grade. Expect 40-70 minutes for 25 questions. **Review due Sat 12/5, 12 noon.**
-4. On the same page, 2 of your questions, picked at random, come first **without** the LLM grades: you grade those passages yourself before you see the LLM's. This is how we measure how often the LLM agrees with a person; don't skip it.
+
+Nothing else is needed from you after you send the file.
 
 Grades:
 
