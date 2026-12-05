@@ -52,7 +52,17 @@ def source_line(c):
 
 def show_answer(result, timing=None):
     numbers = unverified_numbers(result["flags"])
-    st.markdown(highlight(result["answer"], numbers))
+    # off-topic: the backend refused before calling the model, so show a plain note
+    out_of_scope = "out_of_scope" in result["flags"]
+    if out_of_scope:
+        st.info(result["answer"])
+    else:
+        st.markdown(highlight(result["answer"], numbers))
+
+    # a mark like [n] or [7] that points to no source below
+    if "invalid_citation" in result["flags"]:
+        st.warning("Some citation marks don't match any source below. "
+                   "Check those claims before you rely on them.")
 
     if numbers:
         st.warning("Not found in the sources: " + ", ".join(numbers))
@@ -67,7 +77,7 @@ def show_answer(result, timing=None):
     cited = [c for c in result["citations"] if c["n"] in used]
     others = [c for c in result["citations"] if c["n"] not in used]
 
-    if not cited:
+    if not cited and not out_of_scope:
         st.caption("The answer cites no sources.")
     for c in cited:
         st.markdown(source_line(c))
