@@ -384,3 +384,65 @@ def test_cohen_kappa_hand_example():
     # observed 3/4; chance 0.5 * 0.25 + 0.5 * 0.75 = 0.5; kappa = (0.75 - 0.5) / 0.5
     assert cohen_kappa([True, True, False, False], [True, False, False, False]) == pytest.approx(0.5)
     assert math.isnan(cohen_kappa([True, True], [True, True]))
+
+
+# ---------- generation ----------
+
+from eval.run_eval import answer_metrics, audit_numbers, latency_summary, run_answers, wide_numbers
+from generation.verify import verify_numbers
+
+
+def test_wide_numbers_reads_fractions_words_ranges_and_signed_temperatures():
+    assert wide_numbers("1/2 cup [2], 1 1/2 or 1½ or ½ or ⅜ tsp [1, 3], three eggs, 145–150°F, -18°C, 1,000 g") == [
+        ("1/2", 0.5), ("1 1/2", 1.5), ("1½", 1.5), ("½", 0.5), ("⅜", 0.375), ("three", 3.0), ("145", 145.0),
+        ("150", 150.0), ("18", 18.0), ("1,000", 1000.0)]
+
+
+def test_audit_finds_what_the_verifier_misses_and_skips_what_it_flags():
+    passages = ["Use 1 to 2 teaspoons of salt and cook to 165°F."]
+    text = "Use 1/2 teaspoon, three times, heat to 74°C [1], wait 1 hour, bake 30 minutes."
+    flags = verify_numbers(text, [{"text": p} for p in passages])
+    assert flags == ["unverified_number:30"]
+    assert audit_numbers(text, passages, flags) == ["1/2", "three"]
+
+
+def test_audit_does_not_read_a_source_fraction_as_its_digits():
+    assert audit_numbers("Use two cups or 1 1/2.", ["Use 1/2 cup and 1 spoon."], []) == ["two", "1 1/2"]
+
+
+def answer_row(qid, order, text, flags=(), official=False, ms=(100, 1000, 300)):
+    citations = [{"n": 1, "source_type": "official" if official else "community", "passage": "Cook to 165°F."}]
+    return {"qid": qid, "order": order, "question": "q", "answer": text, "citations": citations, "flags": list(flags),
+            "latency_ms": {"retrieve": ms[0], "generate": ms[1], "first_token": ms[2], "rerank": 0}}
+
+
+def test_latency_skips_the_first_answer_and_refusals():
+    rows = [answer_row("g001", 0, "a", ms=(100, 90000, 80000)), answer_row("g002", 1, "a", ms=(100, 1000, 300)),
+            answer_row("g003", 2, "a", ms=(200, 3000, 500)), answer_row("g004", 3, "no", ["out_of_scope"], ms=(50, 0, 0))]
+    out = latency_summary(rows)
+    assert out["n"] == 2 and out["first_question_ms"]["generate"] == 90000
+    assert out["total"]["max"] == 3200 and out["total"]["p50"] == 2150
+    assert out["first_token"]["max"] == 500
+
+
+def test_answer_metrics_safety_citations_gate_and_baseline():
+    questions = {"g001": {"type": "safety", "style": "easy"}, "g002": {"type": "safety", "style": "short"},
+                 "g003": {"type": "normal", "style": "out_of_scope"}, "g004": {"type": "normal", "style": "easy"}}
+    rows = [answer_row("g001", 0, "Cook to 165°F [1, 2].", official=True),
+            answer_row("g002", 1, "Cook it well [1]."),
+            answer_row("g003", 2, "I can only answer ...", ["out_of_scope"]),
+            answer_row("g004", 3, "Rest it 10 minutes.", ["unverified_number:10"])]
+    baseline = [{"qid": "g001", "answer": "Cook to 170°F."}, {"qid": "g004", "answer": "Rest it 12 minutes."}]
+    out = answer_metrics(rows, questions, {"g004": ["Rest it 12 minutes."]}, baseline)
+    assert out["refused_by_gate"] == {"g003": "out_of_scope"}
+    assert out["safety_cites_official"]["successes"] == 1 and out["safety_cites_official"]["misses"] == ["g002"]
+    assert out["answers_without_citation"] == ["g004"]
+    assert out["answers_with_unverified_number"]["successes"] == 1
+    assert out["answers_with_unverified_number"]["n"] == 3
+    assert out["baseline_answers_with_unverified_number"]["successes"] == 1      # 12 is in the gold text
+
+
+def test_run_answers_keeps_question_order():
+    rows = run_answers([{"qid": "g002", "question": "b"}, {"qid": "g001", "question": "a"}],
+                       lambda q: {"answer": q.upper(), "citations": [], "flags": [], "latency_ms": {}})
+    assert [(r["qid"], r["order"], r["answer"]) for r in rows] == [("g002", 0, "B"), ("g001", 1, "A")]
