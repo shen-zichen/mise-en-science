@@ -2,7 +2,7 @@ question,pillar,type,style
 Why does salt pull so much water out of cabbage?,salt,normal,easy
 How much salt per quart of water should I use to brine pork chops?,salt,normal,specific
 Does salting dried beans while they soak keep them from getting soft?,salt,conflict,easy
-Is it safe to leave a jar of fermenting cabbage on the counter at 75°F for two weeks?,salt,safety,specific
+"Do I need to heat beef before I dry it into jerky, or is the dehydrator enough?",salt,safety,specific
 Why does salt make desserts taste better?,salt,normal,easy
 How long can raw chicken sit out before it's unsafe?,protein,safety,easy
 Should I rinse raw chicken before cooking it?,protein,safety,easy
@@ -19,7 +19,7 @@ Why do mayonnaise recipes add mustard?,emulsions,normal,easy
 "I stirred cream into tomato soup and it curdled. Why does that happen, and how do I stop it next time?",emulsions,normal,multi
 How should I cool a big pot of stock before putting it in the fridge?,emulsions,safety,easy
 emulsifier,emulsions,normal,short
-Can I can green beans in a water bath canner like I do with jam?,general,safety,specific
+Is it safe to put frozen chicken straight into a slow cooker?,general,safety,specific
 Is MSG actually bad for you?,general,conflict,easy
 "People say the alcohol cooks off, but how much is actually left after I simmer wine in a stew for an hour?",general,conflict,specific
 How do I caramelize onions so they turn sweet instead of burning?,general,normal,easy
