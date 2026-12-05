@@ -131,9 +131,11 @@ def select(ranked: list[dict], k: int, per_doc: int = 2, slots: dict | None = SL
 
 
 def retrieve(question: str, k: int = 5, mode: str = "hybrid", candidates: int = 50,
-             per_doc: int = 2, slots: dict | None = SLOTS, safety: bool | None = None) -> list[dict]:
+             per_doc: int = 2, slots: dict | None = SLOTS, safety: bool | None = None,
+             force_official: bool = True) -> list[dict]:
     """Top-k chunks. mode = "dense" (baseline), "bm25", or "hybrid".
-    slots=None disables reserved places; safety=None auto-detects, True/False forces it
+    slots=None disables reserved places; safety=None auto-detects, True/False forces it;
+    force_official=False keeps the safety rule inside the candidate pool (no out-of-pool official chunk)
     (for an eval baseline use mode="dense", slots=None, safety=False)."""
     if mode == "dense":
         ranked = dense_search(question, candidates)
@@ -148,15 +150,14 @@ def retrieve(question: str, k: int = 5, mode: str = "hybrid", candidates: int = 
     if safety is None:
         safety = is_safety_question(question)
     if safety:
-        # safety questions must be able to cite official guidance, even when it ranked too low
-        if not any(c["source_type"] == "official" for c in chosen):
+        # with force_official=False, safety only reorders: an official chunk must already be in the
+        # candidate pool (same relevance floor as the slots), so an irrelevant page is never forced in
+        if force_official and not any(c["source_type"] == "official" for c in chosen):
             forced = official_search(question, 1)
             if forced:
                 if len(chosen) >= k:
-                    chosen[-1] = forced[0]           # replace the weakest chunk
+                    chosen[-1] = forced[0]
                 else:
-                    chosen.append(forced[0])         # room left (or nothing found at all)
-        # official first: models favour early sources, and [1] is what readers see first;
-        # sort() is stable, so the other chunks keep their relevance order
+                    chosen.append(forced[0])
         chosen.sort(key=lambda c: c["source_type"] != "official")
     return chosen
