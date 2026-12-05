@@ -9,9 +9,9 @@ from eval.common import CONFIGS, LLM_JUDGE, doc_id, load_questions
 from eval.metrics import (bootstrap_ci, clopper_pearson, cohen_kappa, condensed, doc_hit_at_k, hit_at_k,
                           judged_at_k, mrr_at_k, paired_bootstrap_ci, precision_at_k, randomization_test)
 from eval.pool import (blind_qids, build_pool, judge_batches, make_gold, merge_human, page_data, refresh_metadata,
-                       shuffled, topup, validate_judgments)
+                       set_aside, shuffled, topup, validate_judgments)
 
-HEADER = "question,pillar,type,style\n"
+HEADER = "question,description,narrative,pillar,type,style\n"
 
 
 def write_csv(tmp_path, name, rows, bom=False):
@@ -20,16 +20,26 @@ def write_csv(tmp_path, name, rows, bom=False):
 
 
 def test_load_questions_assigns_qids_per_author_and_accepts_bom(tmp_path):
-    write_csv(tmp_path, "xin", ["Why brine?,salt,normal,easy", "salt,salt,normal,short"], bom=True)
+    write_csv(tmp_path, "xin", ["why brine,Why brine meat?,Says what brine does.,salt,normal,easy",
+                                "salt,How to season?,Covers seasoning.,salt,normal,short"], bom=True)
     qs = load_questions("xin", tmp_path)
     assert [q["qid"] for q in qs] == ["g101", "g102"]
-    assert qs[0] == {"qid": "g101", "author": "xin", "question": "Why brine?", "pillar": "salt",
-                     "type": "normal", "style": "easy"}
+    assert qs[0] == {"qid": "g101", "author": "xin", "question": "why brine", "description": "Why brine meat?",
+                     "narrative": "Says what brine does.", "pillar": "salt", "type": "normal", "style": "easy"}
 
 
 def test_load_questions_rejects_bad_value(tmp_path):
-    write_csv(tmp_path, "chen", ["Why brine?,meat,normal,easy"])
+    write_csv(tmp_path, "chen", ["why brine,Why brine?,Says why.,meat,normal,easy"])
     with pytest.raises(ValueError, match="pillar"):
+        load_questions("chen", tmp_path)
+
+
+def test_load_questions_requires_description_and_narrative(tmp_path):
+    write_csv(tmp_path, "chen", ["why brine,Why brine?,,salt,normal,easy"])
+    with pytest.raises(ValueError, match="narrative"):
+        load_questions("chen", tmp_path)
+    write_csv(tmp_path, "chen", ["why brine,,Says why.,salt,normal,easy"])
+    with pytest.raises(ValueError, match="description"):
         load_questions("chen", tmp_path)
 
 
@@ -81,7 +91,8 @@ def test_build_pool_no_official_candidates_otherwise():
 
 
 def test_judge_batches_hide_configs_and_ranks():
-    items = [{"qid": f"g{i:03d}", "question": f"q{i}", "chunk_ids": ["a", "b", "c"]} for i in range(1, 8)]
+    items = [{"qid": f"g{i:03d}", "question": f"q{i}", "description": f"d{i}", "narrative": f"n{i}",
+              "chunk_ids": ["a", "b", "c"]} for i in range(1, 8)]
     texts = {c: f"text {c}" for c in "abc"}
     batches = judge_batches("chen", items, texts)
     assert [b["batch"] for b in batches] == ["chen-1", "chen-2"]
@@ -89,6 +100,8 @@ def test_judge_batches_hide_configs_and_ranks():
     dumped = json.dumps(batches)
     for word in [*CONFIGS, "found_by", "source_type", "rank", "official_search"]:
         assert word not in dumped
+    assert set(batches[0]["items"][0]) == {"qid", "question", "description", "narrative", "chunks"}
+    assert batches[0]["items"][0]["narrative"] == "n1"
     assert set(batches[0]["items"][0]["chunks"][0]) == {"chunk_id", "text"}
     assert batches == judge_batches("chen", items, texts)       # fixed order
 
@@ -130,7 +143,8 @@ def test_validate_judgments_rejects_unknown_and_duplicate():
 # ---------- review page and gold ----------
 
 def make_pools(n=5, author="chen", out_of_scope=("g005",)):
-    return [{"qid": f"g{i:03d}", "author": author, "question": f"q{i}", "pillar": "salt", "type": "normal",
+    return [{"qid": f"g{i:03d}", "author": author, "question": f"q{i}", "description": f"d{i}",
+             "narrative": f"n{i}", "pillar": "salt", "type": "normal",
              "style": "out_of_scope" if f"g{i:03d}" in out_of_scope else "easy",
              "chunks": [{"chunk_id": c, "found_by": {"A_dense": 1}} for c in ("a", "b")]} for i in range(1, n + 1)]
 
@@ -151,7 +165,7 @@ def test_page_data_shows_only_question_text_and_llm_judgment():
     pools = make_pools()
     data = page_data("chen", pools, llm_records(pools), TEXTS)
     for q in data["questions"]:
-        assert set(q) == {"qid", "question", "blind", "chunks"}
+        assert set(q) == {"qid", "question", "description", "narrative", "blind", "chunks"}
         for c in q["chunks"]:
             assert set(c) == {"chunk_id", "text", "llm"}
             assert set(c["llm"]) == {"grade", "reason", "evidence"}
@@ -252,12 +266,21 @@ def test_make_gold_keeps_out_of_scope_gold_empty_and_reports_it():
 
 def test_refresh_metadata_follows_the_csv_but_not_a_changed_question():
     pools = make_pools(1, out_of_scope=())
-    load = lambda author: [{"qid": "g001", "question": "q1", "pillar": "dough", "type": "safety",
-                            "style": "out_of_scope"}]
+    load = lambda author: [{"qid": "g001", "question": "q1", "description": "d1", "narrative": "n1",
+                            "pillar": "dough", "type": "safety", "style": "out_of_scope"}]
     refresh_metadata(pools, load)
     assert (pools[0]["pillar"], pools[0]["type"], pools[0]["style"]) == ("dough", "safety", "out_of_scope")
     with pytest.raises(ValueError, match="changed"):
         refresh_metadata(pools, lambda author: [{**load(author)[0], "question": "q1 edited"}])
+    with pytest.raises(ValueError, match="narrative"):
+        refresh_metadata(pools, lambda author: [{**load(author)[0], "narrative": "n1 edited"}])
+
+
+def test_set_aside_splits_off_only_the_rebuilt_questions():
+    pools = make_pools(3, out_of_scope=())
+    keep, old = set_aside(llm_records(pools) + [human("g002", "a", 1)], {"g002"})
+    assert {j["qid"] for j in old} == {"g002"} and len(old) == 3
+    assert {j["qid"] for j in keep} == {"g001", "g003"} and len(keep) == 4
 
 
 def test_topup_pools_only_new_chunks_and_hides_the_configuration():
@@ -267,6 +290,7 @@ def test_topup_pools_only_new_chunks_and_hides_the_configuration():
     assert [(it["qid"], [c["chunk_id"] for c in it["chunks"]]) for b in batches for it in b["items"]] == \
            [("g001", ["new1"])]
     assert "E_tuned" not in json.dumps(batches)
+    assert batches[0]["items"][0]["narrative"] == "n1"
     assert pools[0]["chunks"][0]["found_by"] == {"A_dense": 1, "E_tuned_k8": 1}
     assert pools[0]["chunks"][-1] == {"chunk_id": "new1", "found_by": {"E_tuned_k8": 2}}
 

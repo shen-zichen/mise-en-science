@@ -2,6 +2,7 @@
 
 Run from the repo root (Qdrant local mode: stop the app first):
     PYTHONPATH=. python eval/pool.py build chen            # pools + judge batches for eval/questions/chen.csv
+    PYTHONPATH=. python eval/pool.py build chen --replace  # rebuild: set aside chen's earlier grades first
     PYTHONPATH=. python eval/pool.py ingest data/eval/judged-chen-1.jsonl
     PYTHONPATH=. python eval/pool.py gold                  # eval/gold.jsonl from the stored grades
     PYTHONPATH=. python eval/pool.py page chen             # optional review page: data/eval/review-chen.html
@@ -14,8 +15,8 @@ import random
 import sys
 from collections import Counter
 
-from eval.common import (CONFIGS, GOLD_PATH, JUDGMENTS_PATH, LLM_JUDGE, POOLS_PATH, WORK_DIR, load_questions,
-                         load_texts, read_jsonl, write_jsonl)
+from eval.common import (CONFIGS, GOLD_PATH, JUDGMENTS_PATH, LLM_JUDGE, POOLS_PATH, TOPIC, WORK_DIR,
+                         load_questions, load_texts, read_jsonl, write_jsonl)
 from eval.metrics import cohen_kappa
 
 POOL_K = 8            # judged depth: the reported k = 5 and 6 plus room for a TOP_K = 8 trial
@@ -48,13 +49,18 @@ def shuffled(qid: str, chunk_ids: list[str]) -> list[str]:
     return ids
 
 
+def topic(q: dict) -> dict:
+    return {"qid": q["qid"], **{k: q[k] for k in TOPIC}}
+
+
 def judge_batches(name: str, items: list[dict], texts: dict) -> list[dict]:
-    """Judge input: question and chunk text only, BATCH_SIZE questions per batch."""
+    """Judge input: the topic (question, description, narrative) and chunk text only,
+    BATCH_SIZE questions per batch."""
     batches = []
     for start in range(0, len(items), BATCH_SIZE):
         part = items[start:start + BATCH_SIZE]
         batches.append({"batch": f"{name}-{start // BATCH_SIZE + 1}", "items": [
-            {"qid": it["qid"], "question": it["question"],
+            {**topic(it),
              "chunks": [{"chunk_id": cid, "text": texts[cid]} for cid in shuffled(it["qid"], it["chunk_ids"])]}
             for it in part]})
     return batches
@@ -103,7 +109,7 @@ def blind_qids(author: str, pools: list[dict]) -> list[str]:
 
 
 def page_data(author: str, pools: list[dict], judgments: list[dict], texts: dict, pending_only: bool = False) -> dict:
-    """What the review page shows: question, chunk text, and the LLM judgment. Nothing about
+    """What the review page shows: the topic, chunk text, and the LLM judgment. Nothing about
     source type, configuration or rank."""
     llm = {(j["qid"], j["chunk_id"]): j for j in judgments if j["judge"] == LLM_JUDGE}
     human = {(j["qid"], j["chunk_id"]) for j in judgments if j["judge"].startswith("human:") and not j["blind"]}
@@ -117,7 +123,7 @@ def page_data(author: str, pools: list[dict], judgments: list[dict], texts: dict
         missing = [cid for cid in ids if (p["qid"], cid) not in llm]
         if missing:
             raise ValueError(f"{p['qid']}: no LLM judgment for {missing}")
-        questions.append({"qid": p["qid"], "question": p["question"], "blind": p["qid"] in blind, "chunks": [
+        questions.append({**topic(p), "blind": p["qid"] in blind, "chunks": [
             {"chunk_id": cid, "text": texts[cid],
              "llm": {k: llm[(p["qid"], cid)][k] for k in ("grade", "reason", "evidence")}}
             for cid in shuffled(p["qid"], ids)]})
@@ -142,12 +148,13 @@ def merge_human(judgments: list[dict], exported: list[dict], pool_ids: set[tuple
 
 def refresh_metadata(pools: list[dict], load=load_questions) -> list[dict]:
     """pillar / type / style from the current question CSVs: an author may reclassify a question
-    as out_of_scope after the review. The question text itself must not change after pooling."""
+    as out_of_scope after the review. The topic text must not change after pooling: the grades depend on it."""
     current = {q["qid"]: q for author in sorted({p["author"] for p in pools}) for q in load(author)}
     for p in pools:
         q = current[p["qid"]]
-        if q["question"] != p["question"]:
-            raise ValueError(f"{p['qid']}: question text changed after pooling; pool it again")
+        changed = [k for k in TOPIC if q[k] != p[k]]
+        if changed:
+            raise ValueError(f"{p['qid']}: {', '.join(changed)} changed after pooling; build it again")
         p.update(pillar=q["pillar"], type=q["type"], style=q["style"])
     return pools
 
@@ -202,16 +209,29 @@ def _pool_ids(pools):
     return {(p["qid"], c["chunk_id"]) for p in pools for c in p["chunks"]}
 
 
-def cmd_build(author: str) -> None:
+def set_aside(judgments: list[dict], qids: set) -> tuple[list[dict], list[dict]]:
+    """Split off the grades of questions that are about to be pooled again."""
+    return [j for j in judgments if j["qid"] not in qids], [j for j in judgments if j["qid"] in qids]
+
+
+def cmd_build(author: str, *flags: str) -> None:
     retrieve, official_search, is_safety = _retrieval()
     questions = load_questions(author)
+    keep, old = set_aside(read_jsonl(JUDGMENTS_PATH), {q["qid"] for q in questions})
+    if old:
+        if "--replace" not in flags:
+            sys.exit(f"{author} already has {len(old)} grades; run with --replace to set them aside")
+        aside = WORK_DIR / f"judgments-replaced-{author}.jsonl"
+        write_jsonl(aside, read_jsonl(aside) + old)
+        write_jsonl(JUDGMENTS_PATH, keep)
+        print(f"set aside {len(old)} earlier grades of {author}")
     pools = [p for p in read_jsonl(POOLS_PATH) if p["author"] != author]
     items, texts = [], {}
     for q in questions:
         found, t = build_pool(q, retrieve, official_search, is_safety)
         texts.update(t)
         pools.append({**q, "chunks": [{"chunk_id": cid, "found_by": src} for cid, src in found.items()]})
-        items.append({"qid": q["qid"], "question": q["question"], "chunk_ids": list(found)})
+        items.append({**topic(q), "chunk_ids": list(found)})
         print(f"{q['qid']}: {len(found)} chunks")
     write_jsonl(POOLS_PATH, sorted(pools, key=lambda p: p["qid"]))
     for b in judge_batches(author, items, texts):
@@ -283,7 +303,7 @@ def topup(pools: list[dict], name: str, results: dict, run: int) -> list[dict]:
                 new.append(c["id"])
             found[c["id"]]["found_by"][name] = rank
         if new:
-            items.append({"qid": p["qid"], "question": p["question"], "chunk_ids": new})
+            items.append({**topic(p), "chunk_ids": new})
     return judge_batches(f"topup{run}", items, texts)
 
 

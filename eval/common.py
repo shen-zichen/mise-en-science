@@ -28,6 +28,9 @@ CONFIGS = {
     "E_full": {"mode": "hybrid", "slots": SLOTS, "safety": None, **_FIXED},
 }
 
+# A topic, as in TREC: the chatbot sees only `question`; graders also see `description` (the intent)
+# and `narrative` (what counts as relevant).
+TOPIC = ("question", "description", "narrative")
 PILLARS = {"salt", "protein", "dough", "emulsions", "general"}
 TYPES = {"normal", "safety", "conflict"}
 STYLES = {"easy", "short", "long", "vague", "specific", "multi", "out_of_scope"}
@@ -41,9 +44,10 @@ def load_questions(author: str, qdir: Path = QUESTIONS_DIR) -> list[dict]:
         rows = list(csv.DictReader(f))
     questions = []
     for i, row in enumerate(rows, start=1):
-        q = {k: (row.get(k) or "").strip() for k in ("question", "pillar", "type", "style")}
-        bad = [k for k, ok in (("question", q["question"]), ("pillar", q["pillar"] in PILLARS),
-                               ("type", q["type"] in TYPES), ("style", q["style"] in STYLES)) if not ok]
+        q = {k: (row.get(k) or "").strip() for k in (*TOPIC, "pillar", "type", "style")}
+        checks = [(k, q[k]) for k in TOPIC] + [("pillar", q["pillar"] in PILLARS), ("type", q["type"] in TYPES),
+                                               ("style", q["style"] in STYLES)]
+        bad = [k for k, ok in checks if not ok]
         if bad:
             raise ValueError(f"{path.name} row {i}: bad {', '.join(bad)}: {row}")
         questions.append({"qid": f"g{AUTHOR_BASE[author] + i:03d}", "author": author, **q})

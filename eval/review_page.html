@@ -11,6 +11,7 @@
   .help { background: #f6f6f6; padding: 10px 14px; margin: 14px 0; font-size: 14px; }
   h2 { font-size: 18px; margin: 34px 0 6px; }
   .blind { color: #a33; font-size: 13px; font-weight: normal; margin-left: 8px; }
+  .topic { font-size: 14px; color: #333; border-left: 3px solid #999; padding: 2px 10px; margin: 0 0 8px; }
   .card { border: 1px solid #bbb; border-radius: 6px; padding: 10px 12px; margin: 10px 0; }
   .card.focus { outline: 3px solid #3c6fd1; }
   .card.done { border-color: #5a5; background: #fbfffb; }
@@ -117,6 +118,10 @@ for (const q of DATA.questions) {
   const h = document.createElement("h2");
   h.innerHTML = `${esc(q.qid)}. ${esc(q.question)}` + (q.blind ? '<span class="blind">blind</span>' : "");
   main.appendChild(h);
+  const topic = document.createElement("div");
+  topic.className = "topic";
+  topic.innerHTML = `<b>Wants to know:</b> ${esc(q.description)}<br><b>Relevant if:</b> ${esc(q.narrative)}`;
+  main.appendChild(topic);
   q.chunks.forEach((c, i) => {
     const el = document.createElement("div");
     main.appendChild(el);
