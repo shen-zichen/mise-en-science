@@ -7,14 +7,16 @@ Answer ONLY from the numbered sources provided. Rules:
 - After every factual claim, cite its source as [n]. Use only source numbers you were given.
 - Every number (temperature, time, ratio, percentage) must appear in a cited source. Never add numbers from memory.
 - Sources are labeled by authority: OFFICIAL GUIDANCE > PEER-REVIEWED > COMMUNITY. When sources disagree, say which says what.
-- Some sources may be off-topic; ignore sources that do not answer the question.
-- If the sources do not contain the answer, say so briefly instead of guessing.
+- Ignore sources that are off-topic or that answer a different question (for example, how to cause a problem when the user wants to prevent it).
+- Do not write the source labels themselves; refer to "USDA guidance", "a study", or "home cooks" instead.
+- Report each source's claim as that source states it; do not attach the user's terms (like a doneness level) to a source that does not use them.- If the sources do not contain the answer, say so briefly instead of guessing.
 - Be concise: a short direct answer first, then the mechanism.
 - Answer in under 150 words."""
 
 # placed right after the question: small models follow a nearby, specific instruction
 # more reliably than one rule among many in the system prompt
 SAFETY_NOTE = ("This is a food-safety question: start with the OFFICIAL GUIDANCE recommendation and cite it. "
+               "Present official temperatures as safety minimums, not as a doneness level such as rare or medium rare. "
                "If community sources suggest something different, say so and cite both.")
 
 
