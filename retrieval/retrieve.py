@@ -132,7 +132,7 @@ def select(ranked: list[dict], k: int, per_doc: int = 2, slots: dict | None = SL
 
 def retrieve(question: str, k: int = 5, mode: str = "hybrid", candidates: int = 50,
              per_doc: int = 2, slots: dict | None = SLOTS, safety: bool | None = None,
-             force_official: bool = True) -> list[dict]:
+             force_official: bool = False) -> list[dict]:
     """Top-k chunks. mode = "dense" (baseline), "bm25", or "hybrid".
     slots=None disables reserved places; safety=None auto-detects, True/False forces it;
     force_official=False keeps the safety rule inside the candidate pool (no out-of-pool official chunk)
