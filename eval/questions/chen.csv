@@ -1,0 +1,26 @@
+question,pillar,type,style
+Should I salt a steak right before cooking or the night before?,salt,normal,easy
+Does salt in pasta water really raise the boiling point enough to matter?,salt,conflict,easy
+"Can I cure bacon at home without pink curing salt, or is that a botulism risk?",salt,safety,multi
+brine time chicken,salt,normal,short
+Why do recipes tell you to salt eggplant before cooking it?,salt,normal,easy
+Why does chicken breast come out dry and stringy even when I follow the recipe time?,protein,normal,easy
+What temperature should a burger reach inside to be safe?,protein,safety,easy
+Does resting a steak after cooking really keep it juicier?,protein,conflict,easy
+Why do scrambled eggs go watery and rubbery when overcooked?,protein,normal,easy
+Is chicken cooked sous vide at 140°F for two hours safe to eat?,protein,safety,specific
+Why does a pineapple marinade turn meat mushy?,protein,normal,easy
+My pizza dough keeps springing back when I try to stretch it. What's going on?,dough,normal,easy
+Why do pie crust recipes insist on cold butter?,dough,normal,easy
+"If I forget the salt in my bread dough, does it change more than the flavor?",dough,normal,easy
+Is it safe to eat raw cookie dough?,dough,safety,easy
+gluten,dough,normal,short
+"I've been baking sourdough for a few months. My starter doubles in about six hours, but my loaves still come out flat and dense with a tight crumb. I use about 75% hydration with bread flour and a 12-hour cold proof in the fridge. Is the problem my hydration, my proofing, or my flour?",dough,normal,long
+"Why does hollandaise break, and can I rescue it once it has split?",emulsions,normal,multi
+What keeps a vinaigrette from separating?,emulsions,normal,easy
+Will extra virgin olive oil make homemade mayonnaise taste bitter?,emulsions,normal,specific
+How long does homemade mayonnaise with raw egg yolks keep in the fridge?,emulsions,safety,specific
+How do I make food taste better?,general,normal,vague
+How many calories are in a slice of pepperoni pizza from a chain restaurant?,general,normal,out_of_scope
+Can I refreeze chicken I thawed in the fridge?,general,safety,easy
+Does adding oil to pasta water stop the noodles from sticking?,general,conflict,easy
