@@ -1,0 +1,26 @@
+question,pillar,type,style
+How do I keep homemade pickles crunchy instead of soft?,salt,normal,easy
+"If a recipe calls for 1 tablespoon of table salt, how much Diamond Crystal kosher salt should I use?",salt,normal,specific
+"Does an acidic marinade like lemon juice actually tenderize meat, or does it make it tougher?",salt,conflict,easy
+"Is it safe to cure raw salmon at home for gravlax with just salt and sugar, or do I need to freeze the fish first?",salt,safety,specific
+"Should I wet brine or dry brine a turkey, and how does each one change the meat and the skin?",salt,normal,multi
+Does searing meat really seal in the juices?,protein,conflict,easy
+Is pork still safe to eat if it's a little pink in the middle?,protein,safety,easy
+"I made beef stew with chuck roast last weekend. I browned the cubes, added stock and wine, and let it bubble on the stove for about three hours, but the meat was still tough and chewy. Did I cook it too long, not long enough, or at the wrong temperature?",protein,normal,long
+How much baking soda per pound of sliced beef is enough for velveting a stir-fry?,protein,normal,specific
+maillard,protein,normal,short
+Why do some bread recipes have you mix just the flour and water and let it rest before adding the yeast and salt?,dough,normal,easy
+What hydration percentage should I use for a really airy focaccia compared with a regular sandwich loaf?,dough,normal,specific
+"How can I tell if my dough has overproofed, and can I still save it?",dough,normal,multi
+Why does my whole wheat bread always come out heavy and dense?,dough,normal,easy
+Why do you cook the flour in butter first before adding the stock when making gravy?,emulsions,normal,easy
+Will boiling my stock instead of simmering it really make it cloudy?,emulsions,conflict,easy
+"I roasted chicken backs and simmered them for about eight hours for bone broth, then strained it and left it in the fridge overnight. It's still completely liquid instead of jiggly. What did I do wrong, and is it still worth using?",emulsions,normal,long
+Below what temperature should I keep a cheese sauce so it doesn't turn grainy or oily?,emulsions,normal,specific
+"Is aioli made by hand with a mortar and pestle more likely to split than one made in a food processor, and why?",emulsions,normal,multi
+How many days can cooked leftovers stay in the fridge before I should throw them out?,general,safety,easy
+Do I need to add lemon juice or citric acid when canning tomatoes in a water bath?,general,safety,specific
+Which shelf of the fridge should raw chicken and ground beef go on?,general,safety,easy
+What's the secret to cooking better vegetables?,general,normal,vague
+Which stand mixer brand is the best value right now?,general,normal,out_of_scope
+What permits do I need to open a food truck in California?,general,normal,out_of_scope
