@@ -55,18 +55,27 @@ def rrf_fuse(rankings: list[list[dict]], k_rrf: int = RRF_K) -> list[dict]:
     )
 
 
+# strong signals: any one marks a safety question (plain words and how people actually ask)
 SAFETY_RE = re.compile(
-    r"\b(safe|safety|unsafe|food poisoning|bacteria|salmonella|e\.? ?coli|listeria|botulism"
+    r"\b(safe|safety|unsafe|food poisoning|poison\w*|sick|bacteria|salmonella|e\.? ?coli|listeria|botulism"
     r"|raw|rare|pink|undercook\w*|internal temp\w*|temperature\w*|degrees?"
-    r"|leftover\w*|thaw\w*|refrigerat\w*|fridge|freez\w*|spoil\w*|expir\w*"
+    r"|leftover\w*|thaw\w*|spoil\w*|expir\w*|mou?ld\w*|slimy|film|fuzz\w*"
+    r"|smells? (off|bad|sour|funny|weird)|go(ne)? bad|went bad|still (good|ok|okay)"
+    r"|left (it |them )?out|sat out|on the counter|room temp\w*"
     r"|canning|canned|pressure can\w*|curing|cured|nitrite\w*)\b",
     re.IGNORECASE,
 )
+# weak signals: cold storage alone is often about technique (cold-proofed dough), so it
+# counts only together with a shelf-life or safety question
+STORAGE_RE = re.compile(r"\b(fridge|refrigerat\w*|freez\w*|frozen)\b", re.IGNORECASE)
+STORAGE_CONTEXT_RE = re.compile(r"\b(how long|how many days|last|keep|still|safe|eat it)\b", re.IGNORECASE)
 
 
 def is_safety_question(question: str) -> bool:
-    """Broad on purpose: a false positive only adds one official chunk."""
-    return SAFETY_RE.search(question) is not None
+    """Strong signal alone, or cold storage together with a shelf-life question."""
+    if SAFETY_RE.search(question):
+        return True
+    return bool(STORAGE_RE.search(question) and STORAGE_CONTEXT_RE.search(question))
 
 
 def official_search(question: str, n: int = 1) -> list[dict]:
