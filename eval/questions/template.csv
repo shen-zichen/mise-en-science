@@ -1,7 +1,7 @@
-question,pillar,type,style
-Why does stock turn to jelly in the fridge?,emulsions,normal,easy
-salt,salt,normal,short
-"Why did my mayonnaise split, and how do I fix it?",emulsions,normal,multi
-What internal temperature makes chicken safe to eat?,protein,safety,easy
-Does searing meat seal in the juices?,protein,conflict,easy
-What is the best pizza oven brand?,general,normal,out_of_scope
+question,description,narrative,pillar,type,style
+why does my stock turn to jelly in the fridge,Why does homemade stock set into a jelly when it is chilled?,Relevant: explains that collagen from bones and connective tissue becomes gelatin that sets when cold. Partly relevant: gelatin or collagen in general without the link to chilled stock. Not relevant: how to clarify or season stock.,emulsions,normal,easy
+salt,How and when should salt be used in cooking to season food well?,"Relevant: practical guidance on when to add salt, how much, or what it does to food (seasoning, texture, moisture). Partly relevant: salt chemistry with no cooking use. Not relevant: health effects of sodium.",salt,normal,short
+"my mayo split, why?? and can I fix it","Why does mayonnaise break, and how can a broken mayonnaise be rescued?","Relevant: a cause of mayonnaise splitting (oil added too fast, wrong temperature, too much oil) or a way to re-emulsify it; either part alone counts. Partly relevant: emulsions in general without mayonnaise or a fix. Not relevant: recipes that only list ingredients.",emulsions,normal,multi
+what temp does chicken need to be safe to eat,What internal temperature makes cooked chicken safe to eat?,"Relevant: gives the safe internal temperature for poultry (165 F / 74 C) or how to check it. Partly relevant: general poultry handling without a temperature. Not relevant: cooking times for flavor or texture only.",protein,safety,easy
+does searing meat actualy seal in the juices,Does searing meat before cooking keep it juicier by sealing in the juices?,"Relevant: evidence or explanation for or against the sealing claim (moisture loss with and without searing, what searing really does). Partly relevant: browning or the Maillard reaction with no link to moisture. Not relevant: searing technique tips only.",protein,conflict,easy
+best pizza oven brand under $500?,Which brand of home pizza oven under 500 dollars is best?,"Relevant: names or compares specific pizza oven brands or models on quality or price. Partly relevant: what to look for in a pizza oven, without brands. Not relevant: pizza dough or baking temperature.",general,normal,out_of_scope
