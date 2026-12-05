@@ -1,0 +1,8 @@
+# files Docker should not copy into the image
+.venv/
+data/
+.git/
+__pycache__/
+*.pyc
+.env
+.DS_Store
