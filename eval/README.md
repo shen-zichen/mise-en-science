@@ -6,8 +6,9 @@ Each of us writes **25 questions** in `eval/questions/<name>.csv` (copy `eval/qu
 
 1. A script collects the passages that the five retrieval configurations in DECISIONS §11 return for each question (about 16 per question).
 2. An LLM (Claude) grades every passage 0 / 1 / 2, with a one-line reason and the sentence it relied on.
-
-Nothing else is needed from you after you send the file.
+3. Chen sends you a local HTML page with the grades for **your own questions** (double-click to open, nothing to install). Press Enter to accept the LLM grade, or 0 / 1 / 2 to change it. Expect about an hour for 25 questions. **Review due Sat 12/5, 12 noon.**
+4. On the same page, 2 of your questions, picked at random, come first **without** the LLM grades: you grade those passages yourself before you see the LLM's. This is how we measure how often the LLM agrees with a person; don't skip it.
+5. Click Export and send the downloaded file back to Chen.
 
 Grades:
 
@@ -17,7 +18,7 @@ Grades:
 | 1 | Partly relevant: right topic, but only background or a side point |
 | 0 | Not relevant |
 
-Passages graded 2 become the `gold_chunk_ids` of the question in `eval/gold.jsonl` (format in DECISIONS §8).
+Passages graded 2 after your review become the `gold_chunk_ids` of the question in `eval/gold.jsonl` (format in DECISIONS §8).
 
 ## Rules for writing questions
 
