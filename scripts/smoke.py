@@ -63,7 +63,9 @@ def summarize(rows: list[dict]) -> None:
     safety = [r for r in rows if r["safety"]]
     no_official = [r for r in safety if not r["cited_types"].get("official")]
     print()
-    print(f"answers with any flag:              {sum(1 for r in rows if r['flags'])} / {len(rows)}")
+    warnings = [r for r in rows if any(f != "out_of_scope" for f in r["flags"])]
+    print(f"answers with a warning flag:        {len(warnings)} / {len(rows)}")
+    print(f"answers refused as out of scope:    {sum(1 for r in rows if 'out_of_scope' in r['flags'])} / {len(rows)}")    
     print(f"safety questions citing official:   {len(safety) - len(no_official)} / {len(safety)}")
     print(f"answers citing a peer-reviewed src: {sum(1 for r in rows if r['cited_types'].get('peer_reviewed'))} / {len(rows)}")
     print(f"median first token: {median([r['first_token_ms'] for r in rows]) / 1000:.1f} s   "
