@@ -1,4 +1,4 @@
-"""Shared pieces of the eval: the five retrieval configurations, questions, file helpers."""
+"""Shared pieces of the eval: the retrieval configurations, questions, file helpers."""
 import csv
 import json
 import os
@@ -19,13 +19,17 @@ LLM_JUDGE = "llm:claude-opus-5-5"
 # DECISIONS section 11. Every parameter is spelled out, so a later change to the defaults of
 # retrieve() (slot sizes, candidates) cannot silently change these rows.
 SLOTS = {"official": 1, "peer_reviewed": 2}
-_FIXED = {"candidates": 50, "per_doc": 2}
+_FIXED = {"candidates": 50, "per_doc": 2, "force_official": True}
 CONFIGS = {
     "A_dense": {"mode": "dense", "slots": None, "safety": False, **_FIXED},
     "B_bm25": {"mode": "bm25", "slots": None, "safety": False, **_FIXED},
     "C_hybrid": {"mode": "hybrid", "slots": None, "safety": False, **_FIXED},
     "D_slots": {"mode": "hybrid", "slots": SLOTS, "safety": False, **_FIXED},
     "E_full": {"mode": "hybrid", "slots": SLOTS, "safety": None, **_FIXED},
+    # added after the first results, so chosen on the eval set: the safety rule only reorders
+    # the candidate pool and never pulls in an official chunk from outside it
+    "F_no_force": {"mode": "hybrid", "slots": SLOTS, "safety": None, **_FIXED, "force_official": False},
+    "G_dense": {"mode": "dense", "slots": SLOTS, "safety": None, **_FIXED, "force_official": False},
 }
 
 # A topic, as in TREC: the chatbot sees only `question`; graders also see `description` (the intent)

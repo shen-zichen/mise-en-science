@@ -56,13 +56,13 @@ def chunk(cid):
     return {"id": cid, "text": f"text of {cid}"}
 
 
-def fake_retrieve(question, k, mode, slots, safety, candidates, per_doc):
+def fake_retrieve(question, k, mode, slots, safety, candidates, per_doc, force_official):
     assert (candidates, per_doc, k) == (50, 2, 8)
     lists = {"dense": ["a", "b"], "bm25": ["c", "a"], "hybrid": ["a", "c", "b"]}
     out = list(lists[mode])
     if slots:
         out.append("p")
-    if safety is None:
+    if safety is None and force_official:
         out.insert(0, "o")
     return [chunk(c) for c in out]
 
@@ -71,7 +71,8 @@ def test_build_pool_is_union_of_configs_with_ranks():
     q = {"question": "Why brine?", "type": "normal"}
     found, texts = build_pool(q, fake_retrieve, lambda q, n: [chunk("x")], lambda q: False)
     assert list(found) == ["a", "b", "c", "p", "o"]
-    assert found["a"] == {"A_dense": 1, "B_bm25": 2, "C_hybrid": 1, "D_slots": 1, "E_full": 2}
+    assert found["a"] == {"A_dense": 1, "B_bm25": 2, "C_hybrid": 1, "D_slots": 1, "E_full": 2,
+                          "F_no_force": 1, "G_dense": 1}
     assert found["o"] == {"E_full": 1}
     assert texts["c"] == "text of c"
 

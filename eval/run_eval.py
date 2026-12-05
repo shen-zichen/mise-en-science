@@ -1,4 +1,4 @@
-"""Retrieval eval (DECISIONS section 11): the five configurations, Hit@k / MRR@k with intervals,
+"""Retrieval eval (DECISIONS section 11): the configurations in eval/common.py, Hit@k / MRR@k with intervals,
 paired tests, and the safety-rule checks. Writes eval/results/retrieval.json and retrieval_runs.jsonl.
 
 Run from the repo root (Qdrant local mode: stop the app first):
@@ -22,7 +22,7 @@ from eval.pool import final_grades, refresh_metadata
 
 RESULTS_DIR = EVAL_DIR / "results"
 SEED = 0
-PAIRS = [("A_dense", "C_hybrid"), ("A_dense", "E_full")]
+PAIRS = [("A_dense", "C_hybrid"), ("A_dense", "E_full"), ("E_full", "F_no_force"), ("F_no_force", "G_dense")]
 SOURCES = ("community", "peer_reviewed", "official")
 
 
@@ -81,17 +81,21 @@ def paired(rows_a: list[dict], rows_b: list[dict], questions: dict) -> dict:
     return out
 
 
-def safety_checks(questions: dict, runs: dict, is_safety, k: int = 6) -> dict:
-    """Detector recall / false positives, and official chunks in the full system's top k."""
+def safety_checks(questions: dict, runs: dict, configs: dict, is_safety, k: int = 6) -> dict:
+    """Detector recall / false positives, and official chunks in the top k of every configuration
+    that runs the safety rule."""
     safety = [q for q in questions.values() if q["type"] == "safety"]
     other = [q for q in questions.values() if q["type"] != "safety"]
-    top = {r["qid"]: r["ranked"] for r in runs[("E_full", k)]}
-    return {
+    out = {
         "detector_recall": proportion(sum(is_safety(q["question"]) for q in safety), len(safety)),
         "detector_false_positive": proportion(sum(is_safety(q["question"]) for q in other), len(other)),
-        f"official_in_top{k}_E_full": proportion(
-            sum(any(source_type_of(c) == "official" for c in top[q["qid"]]) for q in safety), len(safety)),
     }
+    for name, params in configs.items():
+        if params["safety"] is not False:
+            top = {r["qid"]: r["ranked"] for r in runs[(name, k)]}
+            out[f"official_in_top{k}_{name}"] = proportion(
+                sum(any(source_type_of(c) == "official" for c in top[q["qid"]]) for q in safety), len(safety))
+    return out
 
 
 def meta(configs: dict, ks: list[int], n: int) -> dict:
@@ -143,7 +147,7 @@ def cmd_retrieval(*args: str) -> None:
         "configs": {name: {str(k): summarize(runs[(name, k)], questions, k) for k in ks} for name in configs},
         "paired": {f"{b} vs {a}": {str(k): paired(runs[(a, k)], runs[(b, k)], questions) for k in ks}
                    for a, b in PAIRS},
-        "safety": safety_checks(questions, runs, is_safety_question) if 6 in ks else None,
+        "safety": safety_checks(questions, runs, configs, is_safety_question) if 6 in ks else None,
         "excluded_out_of_scope": sorted(q for q, v in questions.items() if v["style"] == "out_of_scope"),
     }
     RESULTS_DIR.mkdir(exist_ok=True)
