@@ -3,13 +3,17 @@ import atexit
 import re
 from collections import Counter, defaultdict
 
-from qdrant_client.models import FieldCondition, Filter, MatchValue
+from qdrant_client.models import FieldCondition, Filter, MatchValue, SearchParams
 from sentence_transformers import SentenceTransformer
 
 from retrieval.bm25 import bm25_search
 from retrieval.index import COLLECTION, MODEL_NAME, QUERY_INSTRUCTION, get_client, pick_device
 
 RRF_K = 60                  # smoothing constant from the original RRF paper
+# exact (brute-force) search everywhere: local mode, used for evaluation, is always exact, while the
+# server defaults to approximate HNSW, which on the VM missed top passages and refused 2 real questions;
+# exact costs ~28 ms instead of ~12 ms per query on the L4
+EXACT = SearchParams(exact=True)
 
 _model = None
 _client = None
@@ -35,7 +39,7 @@ def _get_client():
 def dense_search(question: str, n: int = 50) -> list[dict]:
     """Top-n chunks by embedding similarity, best first (chunk dicts + "score")."""
     vec = _get_model().encode(QUERY_INSTRUCTION + question, normalize_embeddings=True)
-    hits = _get_client().query_points(COLLECTION, query=vec.tolist(), limit=n).points
+    hits = _get_client().query_points(COLLECTION, query=vec.tolist(), limit=n, search_params=EXACT).points
     return [{**h.payload, "score": h.score} for h in hits]
 
 
@@ -85,7 +89,7 @@ def official_search(question: str, n: int = 1) -> list[dict]:
     # all ~85k chunks no longer matters
     only_official = Filter(must=[FieldCondition(key="source_type", match=MatchValue(value="official"))])
     hits = _get_client().query_points(
-        COLLECTION, query=vec.tolist(), limit=n, query_filter=only_official
+        COLLECTION, query=vec.tolist(), limit=n, query_filter=only_official, search_params=EXACT
     ).points
     return [{**h.payload, "score": h.score} for h in hits]
 
