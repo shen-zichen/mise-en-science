@@ -22,13 +22,13 @@ Mise en Science is a fully local RAG assistant that answers cooking questions wi
 
 ## 3. Hard requirements (from the project page)
 
-- [ ] Front end (Streamlit) — PR open (Xin)
+- [x] Front end (Streamlit) — PR open (Xin)
 - [x] Database ≥ 10k entries: 84,871 chunks (Seasoned Advice 44,241 · Europe PMC 40,296 · official 334)
 - [x] LLMs entirely local: Qwen3-8B via Ollama (Mac for dev, GCP L4 for the demo); embeddings bge-base, local
-- [ ] Clickable citations to the source article and passage — backend done (`source_url` per chunk, citations in the Answer dict); UI in Xin's PR
+- [x] Clickable citations to the source article and passage — backend done (`source_url` per chunk, citations in the Answer dict); UI in Xin's PR
 - [ ] Systems diagram in the writeup
-- [ ] Docker containerization; README.md with setup and run steps (README done; app Dockerfile + compose in Xin's PRs)
-- [ ] Public endpoint reachable during live grading (an IP is fine). Static IP reserved: `34.55.1.116`; port set at deploy
+- [x] Docker containerization; README.md with setup and run steps (README done; app Dockerfile + compose in Xin's PRs)
+- [x] Public endpoint reachable during live grading (an IP is fine). Static IP reserved: `34.55.1.116`; port set at deploy
 - [ ] Writeup PDF in the course LaTeX template, with a contributions section
 - [ ] One slide in the master deck (name, team, background, data sources, GitHub + endpoint links, example queries); **1-minute pitch** (confirmed by Karl)
 
