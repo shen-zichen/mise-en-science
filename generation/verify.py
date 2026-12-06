@@ -2,7 +2,7 @@
 or be a °F/°C conversion (computed here, not by the model) of a temperature in one."""
 import re
 
-CITATION_RE = re.compile(r"\[\d+\]")                 # [1], [12] — citation markers, not data
+CITATION_RE = re.compile(r"\[\d+(?:\s*,\s*\d+)*\]")   # [1], [12], [1, 2] — citation markers, not data
 NUMBER_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")  # 145 · 62.8 · 1,000 (unsigned: "-18" yields "18")
 TEMP_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*°?\s*([FC])\b")   # 145°F · 73.8 °C · 450 F · -18°C
 

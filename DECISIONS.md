@@ -97,7 +97,7 @@ ONLINE (per question):  Streamlit → answer_stream(question)
 | Seasoned Advice (Stack Exchange dump, community archive.org mirror, snapshot `stackexchange_20251231`)     | Kitchen language ↔ science                  | 94,694 rows (28,069 questions, 65,983 answers) → **44,241 chunks**                                   | `community`     | Per post (CC BY-SA, version by post date) | Download: Zichen · Chunking: Chen |
 | USDA FSIS / FoodSafety.gov / FDA (26 saved pages; `ingest/manifest_official.csv`; snapshots in the bucket) | Safe temperatures, storage, curing, canning | **334 chunks**                                                                                       | `official`      | Public domain                             | Chen                              |
 
-**Total: 84,871 chunks** (`chunks_2026-12-03_v2.jsonl`). 0 chunks over 512 tokens (max 512).
+**Total: 84,871 chunks** (`chunks.jsonl`). 0 chunks over 512 tokens (max 512).
 
 ### Europe PMC corpus definition
 
@@ -116,7 +116,7 @@ ONLINE (per question):  Streamlit → answer_stream(question)
 - `pillar`: SA from tags (`TAG_PILLARS`, else `general`); papers from the manifest.
 - Validation refuses to write the file on schema mismatch, empty text, duplicate IDs, > 512 tokens, missing official pages, or leftover menu / markup strings. 275 unit tests (`python -m pytest`, no data needed).
 
-**Hosting:** raw and processed data are gitignored. GCS bucket `mise-en-science-data-cs6120` (**us-east1**) in project `cs6120-nlp-2026`: `chunks_2026-12-03_v2.jsonl`, `raw/official/`. Download with `gcloud storage cp gs://mise-en-science-data-cs6120/chunks_2026-12-03_v2.jsonl data/chunks.jsonl`. Make `chunks.jsonl` public-read before submission; add the download step to the README.
+**Hosting:** raw and processed data are gitignored. GCS bucket `mise-en-science-data-cs6120` (**us-east1**) in project `cs6120-nlp-2026`: `chunks.jsonl`, `raw/official/`. Download with `gcloud storage cp gs://mise-en-science-data-cs6120/chunks.jsonl data/chunks.jsonl`. Make `chunks.jsonl` public-read before submission; add the download step to the README.
 
 ## 8. Interfaces (frozen; change only by team agreement)
 

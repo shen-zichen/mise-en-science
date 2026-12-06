@@ -27,6 +27,12 @@ OUT_OF_SCOPE_MSG = ("I can only answer cooking and food-science questions from m
 
 CITED_RE = re.compile(r"\[(\d+)\]")
 MARKER_RE = re.compile(r"\[([^\[\]]{1,12})\]")   # anything short in brackets: [1], [1, 2], [n], [n5]
+CITED_LIST_RE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")   # [1] and [1, 2]
+
+
+def cited_numbers(answer_text: str) -> set[int]:
+    """Every source number the answer cites, including both numbers in [1, 2]."""
+    return {int(n) for group in CITED_LIST_RE.findall(answer_text) for n in group.split(",")}
 
 
 def make_citations(chunks: list[dict]) -> list[dict]:
@@ -54,7 +60,7 @@ def check_markers(answer_text: str, n_sources: int) -> list[str]:
 
 def check_official_citation(answer_text: str, citations: list[dict]) -> list[str]:
     """Flag a safety answer that cites no official source (the hard target is checked, not assumed)."""
-    cited = {int(n) for n in CITED_RE.findall(answer_text)}
+    cited = cited_numbers(answer_text)
     official = {c["n"] for c in citations if c["source_type"] == "official"}
     return [] if cited & official else ["missing_official_citation"]
 
