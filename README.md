@@ -5,7 +5,7 @@ A fully local RAG (retrieval-augmented generation) assistant that answers cookin
 CS 6120 Natural Language Processing, Northeastern University, Fall 2026.
 Team: Zichen Shen, Yun Xin, Zhaoming Chen.
 
-> **Status:** work in progress. Data ingestion and chunking are done; retrieval, generation, the Streamlit app, and Docker deployment are in progress. Design decisions live in [`DECISIONS.md`](DECISIONS.md).
+> **Status:** done for the course demo (December 2026). Ingestion, retrieval, generation with checks, the Streamlit app, and the Docker deployment on a GCP GPU VM all work end to end. The live demo at http://34.55.1.116:8501 is up during live grading only. Design decisions live in [`DECISIONS.md`](DECISIONS.md).
 
 ---
 
@@ -67,8 +67,15 @@ Papers that still fail are listed in `data/raw/europepmc/failed.txt`.
 
 **Option B: download the prebuilt chunks** (fastest)
 
-Download `chunks.jsonl` from the team's shared folder: `https://drive.google.com/file/d/1y1DhLlDnmpYkrDnuo2VWJ0Q23qkYApcx/view?usp=drive_link`
-and place it at `data/chunks.jsonl`.
+Download `chunks.jsonl` (84,871 chunks, 123 MB) from the team's GCS bucket into `data/`:
+
+```bash
+mkdir -p data
+curl -o data/chunks.jsonl https://storage.googleapis.com/mise-en-science-data-cs6120/chunks.jsonl
+```
+
+With the Google Cloud CLI you can use `gcloud storage cp gs://mise-en-science-data-cs6120/chunks.jsonl data/chunks.jsonl` instead.
+Success: `wc -l data/chunks.jsonl` prints `84871`.
 
 ### Do not run `--refresh` to reproduce results
 
@@ -90,7 +97,7 @@ Install [Ollama](https://ollama.com) and start it, then:
 ```bash
 ollama pull qwen3:8b                              # ~5 GB, once
 python retrieval/index.py                         # dense index in data/qdrant (~30 min on an M-series Mac)
-PYTHONPATH=. streamlit run app/streamlit_app.py
+PYTHONPATH=. python -m streamlit run app/streamlit_app.py   # python -m: use the venv's Streamlit, not a global one
 ```
 
 Success: the index script prints `indexed N chunks into 'chunks'`, and the page answers a question with sources.
@@ -120,6 +127,53 @@ QDRANT_URL=http://localhost:6333 python retrieval/index.py
 Success: `docker compose ps` shows the services as `running`, and the page answers a question.
 After a code change, run `docker compose up -d --build app` again. Stop everything with `docker compose stop`.
 
+### Option C: on a GCP GPU VM (the live demo)
+
+The demo VM: `g2-standard-4` with one NVIDIA L4 (24 GB) in `us-central1-a`, the Deep Learning VM image (Ubuntu 22.04, CUDA 12.9; the NVIDIA driver and Container Toolkit are preinstalled), a 100 GB disk, and the static IP `34.55.1.116`.
+
+1. Open the app port (once per project):
+
+   ```bash
+   gcloud compute firewall-rules create allow-streamlit-8501 --allow=tcp:8501
+   ```
+
+2. On the VM, install Docker and let it use the GPU. Then close the SSH window and connect again, so you can run `docker` without `sudo`:
+
+   ```bash
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER
+   sudo nvidia-ctk runtime configure --runtime=docker
+   sudo systemctl restart docker
+   ```
+
+3. Start `nvidia-persistenced` before Docker on every boot. Without it, the `ollama` container fails with `/run/nvidia-persistenced/socket` not found:
+
+   ```bash
+   sudo mkdir -p /etc/systemd/system/docker.service.d
+   printf '[Unit]\nWants=nvidia-persistenced.service\nAfter=nvidia-persistenced.service\n' | sudo tee /etc/systemd/system/docker.service.d/nvidia.conf
+   sudo systemctl daemon-reload
+   sudo systemctl start nvidia-persistenced
+   sudo systemctl restart docker
+   ```
+
+4. Do Setup steps 2 and 3 (clone, venv, data) and Option B above. The VM's own Python is 3.10; `uv venv` installs 3.12. Indexing the 84,871 chunks on the L4 takes about 17 minutes (it prints `embedding on cuda`).
+
+5. Warm up: open `http://<VM IP>:8501` yourself once before anyone else. The first load after a boot takes about 2 minutes (loading Qwen3 into GPU memory takes about 90 s, and the first long prompt takes longer). After that, the first words of an answer appear in about 1 s and a full answer takes about 4 s.
+
+To update the code: `git pull && docker compose up -d --build app`.
+The containers start again on their own after a reboot. Stopping the VM releases the GPU, and the L4 can be out of stock when you start it again, so start the VM well before a demo.
+
+### Smoke test
+
+`scripts/smoke.py` runs 10 fixed questions (safety, science, a weakly covered topic, and an off-topic one) through the full pipeline. It prints one line per question and a summary: warning flags, refusals, safety answers citing an official source, and median latency.
+
+```bash
+docker compose exec -w /tmp -e DATA_DIR=/code/data app python /code/scripts/smoke.py   # with Docker Compose
+PYTHONPATH=. python scripts/smoke.py                                                    # Option A; stop Streamlit first
+```
+
+With Compose it runs inside the `app` container, because the Ollama port is not published. `-w /tmp` is needed because `data/` is mounted read-only there; the JSON log goes to `/tmp/data/smoke/` in the container.
+
 ---
 
 ## Data
@@ -128,7 +182,7 @@ After a code change, run `docker compose up -d --build app` again. Stop everythi
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------- |
 | [Seasoned Advice](https://cooking.stackexchange.com) (Cooking Stack Exchange data dump, community archive.org mirror, snapshot `stackexchange_20251231`) | Questions and their top answers            | 94,694 posts (28,069 questions, 65,983 answers)                                | CC BY-SA, version per post (`ContentLicense` field) |
 | [Europe PMC](https://europepmc.org) open-access full text (operated by EMBL-EBI)                                                                         | Abstract, results, and discussion sections | 1,185 papers in the manifest; 1,183 retrieved (2 consistently return HTTP 500) | Per article (mostly CC BY family), stored per chunk |
-| USDA FSIS / FDA food-safety pages                                                                                                                        | Safe temperatures, curing, canning         | In progress                                                                    | Public domain                                       |
+| USDA FSIS, FoodSafety.gov, and FDA food-safety pages                                                                                                     | Safe temperatures, thawing, storage        | 26 pages, 334 chunks                                                           | Public domain                                       |
 
 **Corpus definition.** The Europe PMC corpus is defined by the committed manifest `ingest/manifest_europepmc.csv`, built from the four pillar queries in `ingest/queries.yaml` (Salt & Water, Heat & Protein, Doughs, Emulsions & Stocks), sorted by citation count, at most 300 papers per pillar.
 
@@ -174,7 +228,7 @@ mise-en-science/
 └── data/                         # gitignored; created by the scripts above
 ```
 
-Retrieval and generation code is in `retrieval/` and `generation/`; evaluation will be added under `eval/`.
+Retrieval and generation code is in `retrieval/` and `generation/`; evaluation is in `eval/` (see `eval/README.md`); the smoke test is `scripts/smoke.py`.
 
 ---
 
