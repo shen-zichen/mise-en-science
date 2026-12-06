@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><clipPath id="chick-clip"><circle cx="32" cy="32" r="30"/></clipPath></defs>
+  <circle cx="32" cy="32" r="31" fill="#FFF4CC"/>
+  <g clip-path="url(#chick-clip)" stroke="#2B1D14" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <!-- little wings -->
+    <path d="M16.5 41 C12 43 12 49 15.5 51 C18 50 19.5 47 19.5 44 Z" fill="#F5C232"/>
+    <path d="M47.5 41 C52 43 52 49 48.5 51 C46 50 44.5 47 44.5 44 Z" fill="#F5C232"/>
+    <!-- round body -->
+    <circle cx="32" cy="41" r="16.5" fill="#FFD54A"/>
+    <ellipse cx="32" cy="48" rx="9" ry="6.5" fill="#FFE68F" stroke="none"/>
+    <!-- feet -->
+    <path d="M26 57 v4 M38 57 v4" fill="none" stroke="#F08A24" stroke-width="2.2"/>
+    <!-- big round eyes -->
+    <circle cx="26" cy="38.5" r="2.4" fill="#2B1D14" stroke="none"/>
+    <circle cx="38" cy="38.5" r="2.4" fill="#2B1D14" stroke="none"/>
+    <circle cx="26.8" cy="37.6" r="0.8" fill="#FFFFFF" stroke="none"/>
+    <circle cx="38.8" cy="37.6" r="0.8" fill="#FFFFFF" stroke="none"/>
+    <!-- beak -->
+    <path d="M29 42 L35 42 L32 45.8 Z" fill="#F08A24"/>
+    <!-- cheeks -->
+    <circle cx="22" cy="43" r="2.2" fill="#F7A38B" stroke="none" opacity="0.8"/>
+    <circle cx="42" cy="43" r="2.2" fill="#F7A38B" stroke="none" opacity="0.8"/>
+    <!-- a chef hat one size too big, sliding to one side -->
+    <g transform="rotate(-16 32 22)">
+      <path d="M17 24 C10.5 22 10.5 12 17.5 12 C18 5 27.5 3.5 31.5 8.5 C35.5 3.5 45.5 5 46 12 C53 12.5 52.5 22 46.5 24 Z" fill="#FFFFFF"/>
+      <rect x="16.5" y="22" width="30.5" height="7" rx="2" fill="#FFFFFF"/>
+    </g>
+    <!-- nervous sweat drop -->
+    <path d="M48.5 30 q2.6 3.6 0 5.2 q-2.6 -1.6 0 -5.2 Z" fill="#8EC5FF" stroke-width="1.2"/>
+  </g>
+  <circle cx="32" cy="32" r="31" fill="none" stroke="#D9A21B" stroke-width="2"/>
+</svg>

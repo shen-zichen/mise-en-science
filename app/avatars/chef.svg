@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><clipPath id="chef-clip"><circle cx="32" cy="32" r="30"/></clipPath></defs>
+  <circle cx="32" cy="32" r="31" fill="#F3E6D3"/>
+  <g clip-path="url(#chef-clip)" stroke="#2B1D14" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <!-- white jacket with wide shoulders: a sturdy build -->
+    <path d="M3 67 C5 51 17 46 32 46 C47 46 59 51 61 67 Z" fill="#FFFFFF"/>
+    <circle cx="24.5" cy="57.5" r="1.5" fill="#2B1D14" stroke="none"/>
+    <circle cx="39.5" cy="57.5" r="1.5" fill="#2B1D14" stroke="none"/>
+    <!-- red neckerchief -->
+    <path d="M22.5 46.5 L32 55.5 L41.5 46.5 Z" fill="#C2410C"/>
+    <!-- ears -->
+    <circle cx="17.3" cy="35.5" r="3.1" fill="#F6C9A0"/>
+    <circle cx="46.7" cy="35.5" r="3.1" fill="#F6C9A0"/>
+    <!-- round, chubby face -->
+    <ellipse cx="32" cy="35.5" rx="14.8" ry="13.2" fill="#F6C9A0"/>
+    <!-- tall puffy chef hat -->
+    <path d="M19 21 C12.5 19 12.5 9.5 19 9.5 C19.5 3 28 1.5 31.8 6.3 C35.5 1.3 44.3 3 44.8 9.5 C51.5 9.8 51.3 19 45 21 Z" fill="#FFFFFF"/>
+    <rect x="18.5" y="19" width="27" height="6.8" rx="2" fill="#FFFFFF"/>
+    <path d="M26 14 q-0.6 2.5 0 4.5 M38 14 q0.6 2.5 0 4.5" fill="none" stroke-width="1" opacity="0.3"/>
+    <!-- bushy grey brows: years in the kitchen -->
+    <path d="M22.8 28.8 q3.3 -2.8 6.6 -0.5" fill="none" stroke="#9A948C" stroke-width="2.8"/>
+    <path d="M34.6 28.3 q3.3 -2.3 6.6 0.5" fill="none" stroke="#9A948C" stroke-width="2.8"/>
+    <!-- happy closed eyes -->
+    <path d="M24.4 33 q2.7 -2.7 5.4 0" fill="none"/>
+    <path d="M34.2 33 q2.7 -2.7 5.4 0" fill="none"/>
+    <!-- rosy cheeks -->
+    <circle cx="21.8" cy="38.6" r="2.7" fill="#EE9A7E" stroke="none" opacity="0.75"/>
+    <circle cx="42.2" cy="38.6" r="2.7" fill="#EE9A7E" stroke="none" opacity="0.75"/>
+    <!-- nose -->
+    <ellipse cx="32" cy="36.4" rx="2.9" ry="2.4" fill="#EBA882"/>
+    <!-- big grey handlebar moustache -->
+    <path d="M32 39.6 C29 38 24.4 38.2 22.4 40.6 C21.5 41.7 19.9 41.8 19.2 40.8 C19.2 43.9 22.9 45.3 26.5 44.1 C28.6 43.4 30.6 42.3 32 41.5 C33.4 42.3 35.4 43.4 37.5 44.1 C41.1 45.3 44.8 43.9 44.8 40.8 C44.1 41.8 42.5 41.7 41.6 40.6 C39.6 38.2 35 38 32 39.6 Z" fill="#E6E0D6"/>
+    <!-- small smile under the moustache -->
+    <path d="M29.6 45.6 q2.4 1.5 4.8 0" fill="none" stroke-width="1.5"/>
+  </g>
+  <circle cx="32" cy="32" r="31" fill="none" stroke="#C2410C" stroke-width="2"/>
+</svg>
