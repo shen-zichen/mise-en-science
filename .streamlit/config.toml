@@ -1,0 +1,10 @@
+# Warm kitchen theme for the web UI. Streamlit reads this file from the folder it runs in.
+[theme]
+base = "light"
+primaryColor = "#C2410C"              # burnt orange: buttons, links, focus
+backgroundColor = "#FBF6EE"           # cream page
+secondaryBackgroundColor = "#F3E6D3"  # beige: chat input, expanders
+textColor = "#2B1D14"                 # dark coffee
+orangeBackgroundColor = "#FDBA74"     # stronger mark for numbers not found in the sources
+font = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap, sans-serif"
+headingFont = "Fredoka:https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap, sans-serif"

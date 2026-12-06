@@ -1,5 +1,7 @@
+import base64
 import re
 import time
+from pathlib import Path
 
 import streamlit as st
 
@@ -12,7 +14,26 @@ BADGES = {
     "community": ":orange[Community]",
 }
 
+# our own drawings: a little chick asks, an old chef answers
+AVATAR_DIR = Path(__file__).parent / "avatars"
+AVATARS = {"user": str(AVATAR_DIR / "chick.svg"), "assistant": str(AVATAR_DIR / "chef.svg")}
+
 WARMUP_QUESTION = "Why won't my steak brown?"
+
+# shown as buttons when the chat is empty; same questions as the smoke test, which answer well
+EXAMPLES = [
+    "Why does a seared steak turn brown?",
+    "Is it safe to eat leftover rice?",
+    "How do I keep mayonnaise from splitting?",
+    "Why does dry brining make a steak juicier?",
+]
+
+# shown only in the sidebar, together with EXAMPLES
+MORE_EXAMPLES = [
+    "What temperature should chicken be cooked to?",
+    "How long can cooked food sit out at room temperature?",
+    "What's the capital of France?",   # off-topic on purpose: shows the out-of-scope refusal
+]
 
 
 @st.cache_resource(show_spinner="Warming up the models...")
@@ -28,12 +49,29 @@ def unverified_numbers(flags):
     return [f.split(":", 1)[1] for f in flags if f.startswith("unverified_number:")]
 
 
+def number_pattern(n):
+    # whole number only, and not a citation mark like [3]
+    return r"(?<![\d.\[])" + re.escape(n) + r"(?![\d\]]|[.,]\d)"
+
+
 def highlight(text, numbers):
     for n in numbers:
-        # whole number only, and not a citation mark like [3]
-        pattern = r"(?<![\d.\[])" + re.escape(n) + r"(?![\d\]]|[.,]\d)"
-        text = re.sub(pattern, f":orange-background[{n}]", text)
+        text = re.sub(number_pattern(n), f":orange-background[**{n}**]", text)
     return text
+
+
+def in_context(text, n):
+    # a few words around the first place the number shows up, so the warning says where it is
+    m = re.search(number_pattern(n), text)
+    if not m:
+        return f":orange-background[**{n}**]"
+    before, after = text[:m.start()], text[m.end():]
+    if len(before) > 30:
+        before = "..." + before[-30:].split(" ", 1)[-1]   # don't start in the middle of a word
+    if len(after) > 20:
+        after = after[:20].rsplit(" ", 1)[0] + "..."
+    snippet = f"{before}:orange-background[**{n}**]{after}".replace("\n", " ")
+    return snippet.replace("$", r"\$")                     # $ would start a math formula
 
 
 def cited_numbers(text):
@@ -65,7 +103,8 @@ def show_answer(result, timing=None):
                    "Check those claims before you rely on them.")
 
     if numbers:
-        st.warning("Not found in the sources: " + ", ".join(numbers))
+        st.warning("Not found in the sources:\n" +
+                   "\n".join(f"- {in_context(result['answer'], n)}" for n in numbers))
 
     # set by the backend for a safety question with no official source cited
     if "missing_official_citation" in result["flags"]:
@@ -133,8 +172,50 @@ def ask(question):
     return final, timing
 
 
-st.title("Mise en Science")
-st.caption("Cooking questions, answered with food science and sources.")
+# browser tab title and icon; must be the first Streamlit call
+st.set_page_config(page_title="Mise en Science", page_icon=AVATARS["assistant"])
+
+# food wallpaper behind the page; the middle column gets a cream panel so text stays easy to read
+wallpaper = base64.b64encode((Path(__file__).parent / "food_wallpaper.svg").read_bytes()).decode()
+st.markdown(f"""<style>
+.stApp {{
+    background-image: url("data:image/svg+xml;base64,{wallpaper}");
+    background-repeat: repeat;
+    background-size: 480px auto;
+    background-attachment: fixed;
+}}
+[data-testid="stHeader"], [data-testid="stBottom"], [data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {{ background: transparent; }}
+[data-testid="stMainBlockContainer"] {{
+    background: rgba(251, 246, 238, 0.9);
+    border-radius: 24px;
+    margin-top: 3rem;
+    margin-bottom: 2rem;
+}}
+</style>""", unsafe_allow_html=True)
+
+st.title("Mise en Science", anchor=False, text_alignment="center")
+st.caption("Cooking questions, answered with food science and sources.", text_alignment="center")
+
+with st.sidebar:
+    st.header("About")
+    st.markdown(
+        "Mise en Science answers cooking questions with the science behind them. "
+        "Every claim cites a source, and numbers not found in the cited sources are "
+        ":orange-background[**marked**].\n\n"
+        "**Sources**\n\n"
+        f"- {BADGES['official']}: USDA and FDA food-safety pages\n"
+        f"- {BADGES['peer_reviewed']}: open-access papers (Europe PMC)\n"
+        f"- {BADGES['community']}: Seasoned Advice answers (Cooking Stack Exchange)\n\n"
+        "Everything runs locally: Qwen3-8B through Ollama, no hosted LLM APIs.\n\n"
+        "[Code on GitHub](https://github.com/shen-zichen/mise-en-science)")
+
+    # example questions that stay clickable after the chat starts
+    st.header("Try a question")
+    picked = None
+    for i, q in enumerate(EXAMPLES + MORE_EXAMPLES):
+        if st.button(q, key=f"side_{i}", width="stretch"):
+            picked = q
 
 try:
     warm_up()
@@ -146,19 +227,39 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 
 for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
+    with st.chat_message(msg["role"], avatar=AVATARS[msg["role"]]):
         if msg["role"] == "user":
             st.write(msg["content"])
         else:
             show_answer(msg["content"], msg.get("timing"))
 
-question = st.chat_input("Ask a cooking question")
+first_question = not st.session_state.messages
+if not first_question:
+    question = st.chat_input("Ask a cooking question", key="bottom_input")   # pinned to the bottom
+    question = question or picked     # a sidebar click counts as typing it
+
+# empty chat: the input box sits right under the title, with example questions to click
+else:
+    welcome = st.empty()
+    with welcome.container():
+        # inside a container the chat input stays in place instead of going to the bottom
+        question = st.chat_input("Ask a cooking question", key="top_input")
+        st.markdown("Ask why food behaves the way it does: searing, brining, sauces, dough, "
+                    "or food safety. Or try one of these:", text_alignment="center")
+        cols = st.columns(2)
+        for i, example in enumerate(EXAMPLES):
+            if cols[i % 2].button(example, width="stretch"):
+                question = example
+    question = question or picked     # a sidebar click counts as typing it
+    if question:
+        welcome.empty()           # hide the welcome once a question is asked
+
 if question:
     st.session_state.messages.append({"role": "user", "content": question})
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=AVATARS["user"]):
         st.write(question)
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
         try:
             result, timing = ask(question)
         except Exception as e:
@@ -166,3 +267,7 @@ if question:
         else:
             st.session_state.messages.append(
                 {"role": "assistant", "content": result, "timing": timing})
+
+    # the welcome box and its input are gone now, so put the input at the bottom for the next question
+    if first_question:
+        st.chat_input("Ask a cooking question", key="bottom_input")
