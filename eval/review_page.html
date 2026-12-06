@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review passages</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; color: #1b1b1b; max-width: 980px; margin: 0 auto; padding: 0 20px 120px; }
+  header { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid #ccc;
+           padding: 10px 0; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .keys { color: #555; font-size: 13px; }
+  .help { background: #f6f6f6; padding: 10px 14px; margin: 14px 0; font-size: 14px; }
+  h2 { font-size: 18px; margin: 34px 0 6px; }
+  .blind { color: #a33; font-size: 13px; font-weight: normal; margin-left: 8px; }
+  .topic { font-size: 14px; color: #333; border-left: 3px solid #999; padding: 2px 10px; margin: 0 0 8px; }
+  .card { border: 1px solid #bbb; border-radius: 6px; padding: 10px 12px; margin: 10px 0; }
+  .card.focus { outline: 3px solid #3c6fd1; }
+  .card.done { border-color: #5a5; background: #fbfffb; }
+  .text { white-space: pre-wrap; max-height: 18em; overflow: auto; font-size: 14px; margin: 6px 0; }
+  .llm { background: #f1f1f1; padding: 6px 8px; font-size: 13px; margin: 6px 0; }
+  mark { background: #fff0a0; }
+  button.g { min-width: 46px; margin-right: 6px; padding: 4px 10px; font-size: 15px;
+             border: 1px solid #888; border-radius: 4px; background: #fff; cursor: pointer; }
+  button.g.llmpick { border: 3px solid #3c6fd1; }
+  button.g.sel { background: #1b1b1b; color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <b id="title"></b>
+  <span id="progress"></span>
+  <button id="export">Export JSONL</button>
+  <span class="keys">Keys: 0 / 1 / 2 grade the focused passage, Enter accepts the LLM grade, j / k next / previous</span>
+</header>
+<div class="help">
+  <b>2</b> relevant: answers the question or a key part of it; you would cite it.
+  <b>1</b> partly relevant: right topic, only background or a side point.
+  <b>0</b> not relevant.<br>
+  Every passage needs your decision; accepting the LLM grade counts as one.
+  Questions marked <span class="blind">blind</span> come first: grade them yourself; the LLM grades appear
+  after you have graded every passage of that question, and your grades before that are kept as given.
+  Progress is saved in this browser. When done, click Export and send the file to Chen.
+</div>
+<main id="main"></main>
+<script>
+const DATA = /*DATA*/null;
+const STORE = "review-" + DATA.page_id;
+const S = JSON.parse(localStorage.getItem(STORE) || '{"first": {}, "final": {}}');
+const cards = [];
+let cur = 0;
+
+const esc = s => s.replace(/[&<>"]/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch]));
+const key = card => card.q.qid + "|" + card.c.chunk_id;
+const revealed = q => !q.blind || q.chunks.every(c => (q.qid + "|" + c.chunk_id) in S.first);
+const save = () => localStorage.setItem(STORE, JSON.stringify(S));
+
+function textHtml(c, show) {
+  const ev = c.llm.evidence, i = show && ev ? c.text.indexOf(ev) : -1;
+  if (i < 0) return esc(c.text);
+  return esc(c.text.slice(0, i)) + "<mark>" + esc(ev) + "</mark>" + esc(c.text.slice(i + ev.length));
+}
+
+function render(card) {
+  const {q, c, el, n} = card, show = revealed(q), g = S.final[key(card)];
+  el.className = "card" + (g !== undefined ? " done" : "") + (cards[cur] === card ? " focus" : "");
+  el.innerHTML =
+    `<div class="keys">Passage ${n} of ${q.chunks.length}</div>` +
+    `<div class="text">${textHtml(c, show)}</div>` +
+    (show ? `<div class="llm">LLM grade <b>${c.llm.grade}</b>: ${esc(c.llm.reason)}</div>` : "") +
+    [0, 1, 2].map(v => `<button class="g${show && c.llm.grade === v ? " llmpick" : ""}${g === v ? " sel" : ""}"` +
+                       ` data-v="${v}">${v}</button>`).join("");
+  el.querySelectorAll("button.g").forEach(b => b.onclick = e => { e.stopPropagation(); focus(cards.indexOf(card)); setGrade(card, +b.dataset.v); });
+}
+
+function progress() {
+  const done = cards.filter(card => key(card) in S.final).length;
+  document.getElementById("progress").textContent = `${done} / ${cards.length} decided`;
+}
+
+function focus(i) {
+  const old = cards[cur];
+  cur = Math.max(0, Math.min(cards.length - 1, i));
+  if (old) render(old);
+  render(cards[cur]);
+  cards[cur].el.scrollIntoView({block: "center"});
+}
+
+function setGrade(card, v) {
+  const k = key(card), wasShown = revealed(card.q);
+  if (card.q.blind && !wasShown) S.first[k] = v;       // unaided grade, used for agreement
+  S.final[k] = v;
+  save();
+  if (!wasShown && revealed(card.q)) cards.filter(x => x.q === card.q).forEach(render);
+  else render(card);
+  progress();
+  const next = cards.findIndex((x, i) => i > cur && !(key(x) in S.final));
+  if (next >= 0) focus(next);
+}
+
+function exportJsonl() {
+  const judge = "human:" + DATA.author, lines = [];
+  for (const card of cards) {
+    const k = key(card), base = {qid: card.q.qid, chunk_id: card.c.chunk_id, judge};
+    if (!(k in S.final)) continue;
+    if (card.q.blind && k in S.first) lines.push({...base, grade: S.first[k], blind: true});
+    lines.push({...base, grade: S.final[k], blind: false});
+  }
+  const left = cards.length - cards.filter(card => key(card) in S.final).length;
+  if (left && !confirm(`${left} passages are still undecided. Export anyway?`)) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.map(l => JSON.stringify(l)).join("\n") + "\n"], {type: "application/jsonl"}));
+  a.download = `reviewed-${DATA.author}.jsonl`;
+  a.click();
+}
+
+document.getElementById("title").textContent = `Review: ${DATA.author}`;
+const main = document.getElementById("main");
+for (const q of DATA.questions) {
+  const h = document.createElement("h2");
+  h.innerHTML = `${esc(q.qid)}. ${esc(q.question)}` + (q.blind ? '<span class="blind">blind</span>' : "");
+  main.appendChild(h);
+  const topic = document.createElement("div");
+  topic.className = "topic";
+  topic.innerHTML = `<b>Wants to know:</b> ${esc(q.description)}<br><b>Relevant if:</b> ${esc(q.narrative)}`;
+  main.appendChild(topic);
+  q.chunks.forEach((c, i) => {
+    const el = document.createElement("div");
+    main.appendChild(el);
+    const card = {q, c, el, n: i + 1};
+    el.onclick = () => focus(cards.indexOf(card));
+    cards.push(card);
+  });
+}
+cards.forEach(render);
+progress();
+const firstOpen = cards.findIndex(card => !(key(card) in S.final));
+focus(firstOpen >= 0 ? firstOpen : 0);
+
+document.getElementById("export").onclick = exportJsonl;
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const card = cards[cur];
+  if (["0", "1", "2"].includes(e.key)) setGrade(card, +e.key);
+  else if (e.key === "Enter" && revealed(card.q)) setGrade(card, card.c.llm.grade);
+  else if (e.key === "j") focus(cur + 1);
+  else if (e.key === "k") focus(cur - 1);
+  else return;
+  e.preventDefault();
+});
+</script>
+</body>
+</html>
