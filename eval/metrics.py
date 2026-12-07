@@ -46,6 +46,16 @@ def bootstrap_ci(values, n_boot: int = 10_000, seed: int = 0, alpha: float = 0.0
     return float(np.quantile(means, alpha / 2)), float(np.quantile(means, 1 - alpha / 2))
 
 
+def ratio_bootstrap_ci(nums, dens, n_boot: int = 10_000, seed: int = 0, alpha: float = 0.05) -> tuple[float, float]:
+    """Percentile interval of sum(nums) / sum(dens), resampling clusters (answers) with replacement:
+    statements of one answer are not independent. A resample with no denominator is dropped."""
+    num, den = np.asarray(nums, dtype=float), np.asarray(dens, dtype=float)
+    idx = np.random.default_rng(seed).integers(0, len(num), size=(n_boot, len(num)))
+    top, bottom = num[idx].sum(axis=1), den[idx].sum(axis=1)
+    ratios = top[bottom > 0] / bottom[bottom > 0]
+    return float(np.quantile(ratios, alpha / 2)), float(np.quantile(ratios, 1 - alpha / 2))
+
+
 def paired_bootstrap_ci(a, b, n_boot: int = 10_000, seed: int = 0, alpha: float = 0.05) -> tuple[float, float]:
     """Interval of mean(a - b), resampling questions (pairs) with replacement."""
     return bootstrap_ci(np.asarray(a, dtype=float) - np.asarray(b, dtype=float), n_boot, seed, alpha)

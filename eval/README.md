@@ -39,3 +39,12 @@ Grades:
 Passages graded 2 after your review become the `gold_chunk_ids` of the topic in `eval/gold.jsonl` (format in DECISIONS §8). `description`, `narrative` and `style` stay in the CSV.
 
 The graders ask 1 easy question, 2 hard ones (length; too general, very specific, several questions in one) and 2 of their own choice. We also hand them 4 calibration questions, picked later from our `easy` topics that the system answers well.
+
+## Answer grading
+
+`eval/grade.py` grades 30 answers from `eval/results/answers.jsonl`: every out-of-scope topic plus the rest spread over type x pillar (fixed seed). Citation precision and recall follow Liu, Zhang and Liang (2023).
+
+1. `build` splits each answer into sentences and writes grader batches. A Claude sub-agent grades each batch with `eval/grade_prompt.md`: per sentence, whether it needs a source, whether each citation supports it, whether its citations together fully support it, and whether any retrieved passage does; per answer, correct / partly / wrong, direct, grammar, declined, response ok, each with a reason. `ingest` rejects a record with a missing, extra or invalid label.
+2. `page chen` writes the review page: 5 answers come first blind, then Enter accepts the LLM labels of an answer and a click changes one. `report` merges the export and writes `eval/results/grading.json`.
+
+`eval/grading.jsonl` holds every LLM label with its reason and every human label; blind first labels are kept apart and used only for agreement.
