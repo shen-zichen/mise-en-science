@@ -48,3 +48,7 @@ The graders ask 1 easy question, 2 hard ones (length; too general, very specific
 2. `page chen` writes the review page: 5 answers come first blind, then Enter accepts the LLM labels of an answer and a click changes one. `report` merges the export and writes `eval/results/grading.json`.
 
 `eval/grading.jsonl` holds every LLM label with its reason and every human label; blind first labels are kept apart and used only for agreement.
+
+## Corpus figures
+
+`eval/eda.py` reads `data/chunks.jsonl` and writes the three figures of report section 4.2 to `eval/results/figures/` (passages by source and topic, passage length in bge-base tokens with the 512 limit, paper passages by section) and the numbers behind them to `eval/results/eda.json`. It needs matplotlib, which the app image leaves out: `pip install matplotlib`, then `PYTHONPATH=. python eval/eda.py` (about 2 minutes, mostly tokenizing).

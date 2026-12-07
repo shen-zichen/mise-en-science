@@ -1,0 +1,61 @@
+{
+ "passages": {
+  "peer_reviewed": 40296,
+  "community": 44241,
+  "official": 334
+ },
+ "by_pillar": {
+  "peer_reviewed": {
+   "salt": 10016,
+   "protein": 10242,
+   "dough": 10787,
+   "emulsions": 9251,
+   "general": 0
+  },
+  "community": {
+   "salt": 1206,
+   "protein": 4290,
+   "dough": 3397,
+   "emulsions": 2205,
+   "general": 33143
+  },
+  "official": {
+   "salt": 80,
+   "protein": 166,
+   "dough": 7,
+   "emulsions": 75,
+   "general": 6
+  }
+ },
+ "paper_sections": {
+  "results": 27710,
+  "body": 4057,
+  "introduction": 3990,
+  "discussion": 1976,
+  "abstract": 1339,
+  "conclusion": 1224
+ },
+ "tokens": {
+  "peer_reviewed": {
+   "median": 377.0,
+   "p10": 214.0,
+   "p90": 468.0,
+   "max": 512,
+   "over_limit": 0
+  },
+  "community": {
+   "median": 236,
+   "p10": 132.0,
+   "p90": 435.0,
+   "max": 512,
+   "over_limit": 0
+  },
+  "official": {
+   "median": 138.0,
+   "p10": 61.0,
+   "p90": 361.0,
+   "max": 496,
+   "over_limit": 0
+  }
+ }
+}
