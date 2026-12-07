@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review answer grades</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; color: #1b1b1b; max-width: 1040px; margin: 0 auto; padding: 0 20px 160px; }
+  header { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid #ccc;
+           padding: 10px 0; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .keys { color: #555; font-size: 13px; }
+  .help { background: #f6f6f6; padding: 10px 14px; margin: 14px 0; font-size: 14px; }
+  .help dt { font-weight: bold; float: left; clear: left; width: 130px; }
+  .help dd { margin: 0 0 3px 140px; }
+  section.card { border: 1px solid #bbb; border-radius: 6px; padding: 4px 14px 12px; margin: 22px 0; }
+  section.card.focus { outline: 3px solid #3c6fd1; }
+  section.card.done { border-color: #5a5; background: #fbfffb; }
+  h2 { font-size: 18px; margin: 10px 0 4px; }
+  .blind { color: #a33; font-size: 13px; font-weight: normal; margin-left: 8px; }
+  .topic { font-size: 14px; color: #333; border-left: 3px solid #999; padding: 2px 10px; margin: 0 0 10px; }
+  .sent { border-top: 1px solid #e3e3e3; padding: 6px 0; }
+  .stext { margin-bottom: 4px; }
+  .stext .n { color: #777; font-size: 12px; margin-right: 6px; }
+  .cite { font-weight: bold; color: #2457b5; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+  .grp { white-space: nowrap; }
+  .grp .lab { color: #444; margin-right: 4px; }
+  .grp .lab.link { color: #2457b5; cursor: pointer; text-decoration: underline; }
+  button.o { padding: 2px 8px; margin-right: 3px; font-size: 13px; border: 1px solid #888; border-radius: 4px;
+             background: #fff; cursor: pointer; }
+  button.o.llmpick { border: 3px solid #3c6fd1; }
+  button.o.sel { background: #1b1b1b; color: #fff; }
+  button.o.diff.sel { background: #b03030; border-color: #b03030; }
+  .llm { background: #f1f1f1; padding: 4px 8px; font-size: 13px; margin: 4px 0; }
+  .psg { white-space: pre-wrap; font-size: 13px; background: #fffbe8; border-left: 3px solid #d9b500;
+         padding: 4px 8px; margin: 4px 0; max-height: 16em; overflow: auto; }
+  .answer-ctl { border-top: 2px solid #bbb; margin-top: 8px; padding-top: 8px; }
+  .bar { margin-top: 8px; display: flex; gap: 12px; align-items: center; }
+  details { margin-top: 6px; font-size: 14px; }
+  .warn { color: #b03030; font-size: 13px; font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <b id="title"></b>
+  <span id="progress"></span>
+  <button id="export">Export JSONL</button>
+  <span class="keys">Keys: Enter accepts the LLM label for every undecided field of the focused answer, j / k next / previous answer</span>
+</header>
+<div class="help">
+  <dl>
+    <dt>needs source</dt><dd>the sentence states something a reader could check (fact, number, method, cause, advice); "no" only for transitions, restating the question, talk about the sources, refusals</dd>
+    <dt>[n] supports</dt><dd>passage n supports at least part of the sentence (click [n] to show the passage)</dd>
+    <dt>cited together</dt><dd>the cited passages together support the whole sentence: full / partial / none</dd>
+    <dt>in some passage</dt><dd>any of the six passages fully supports the sentence, cited or not</dd>
+    <dt>correct</dt><dd>right answer to what the person wants: correct / partly (part, or a minor slip) / wrong (main claim wrong, unsafe, or misleading against gold or official) / n/a if it declines; your own knowledge counts here</dd>
+    <dt>direct, grammar</dt><dd>answers the question asked, not a neighbouring one; fluent English with no "[n]" placeholders</dd>
+    <dt>declined, response ok</dt><dd>it declines (all or the main part); declining or answering was the right call</dd>
+  </dl>
+  Support means the passage text says it; numbers must match. The LLM's label has a blue outline; yours is filled (red when it differs).
+  Answers marked <span class="blind">blind</span> come first: label every field yourself; the LLM labels and reasons appear after
+  that, and your labels before that are kept as given. Progress is saved in this browser. When done, click Export and keep the file.
+</div>
+<main id="main"></main>
+<script>
+const DATA = /*DATA*/null;
+const STORE = "grade-" + DATA.page_id;
+const S = JSON.parse(localStorage.getItem(STORE) || '{"first": {}, "final": {}}');
+const cards = [];
+let cur = 0;
+
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch]));
+const save = () => localStorage.setItem(STORE, JSON.stringify(S));
+const fin = q => (S.final[q.qid] = S.final[q.qid] || {});
+const revealed = q => !q.blind || q.fields.every(([f]) => f in (S.first[q.qid] || {}));
+// "cited together: full" with "in some passage: no" cannot both hold; such a sentence must be fixed
+const clashes = q => q.sentences.filter(s => (S.final[q.qid] || {})[`s${s.i}.cited`] === "full"
+                                          && (S.final[q.qid] || {})[`s${s.i}.grounded`] === "no").map(s => s.i + 1);
+const done = q => q.fields.every(([f]) => f in (S.final[q.qid] || {})) && !clashes(q).length;
+const LABEL = {needs_source: "needs source", cited: "cited together", grounded: "in some passage", correct: "correct",
+               direct: "direct", grammar: "grammar", declined: "declined", response_ok: "response ok"};
+
+function group(card, f, opts) {
+  const q = card.q, tail = f.split(".").pop(), show = revealed(q), mine = fin(q)[f];
+  const isCite = /^c\d+$/.test(tail);
+  const lab = isCite ? `<span class="lab link" data-p="${tail.slice(1)}">[${tail.slice(1)}] supports</span>`
+                     : `<span class="lab">${LABEL[tail]}</span>`;
+  return `<span class="grp">${lab}` + opts.map(o => {
+    const llm = show && q.llm[f] === o, sel = mine === o, diff = show && sel && q.llm[f] !== o;
+    return `<button class="o${llm ? " llmpick" : ""}${sel ? " sel" : ""}${diff ? " diff" : ""}" data-f="${f}" data-v="${o}">${o}</button>`;
+  }).join("") + "</span>";
+}
+
+const setClass = card => card.el.className = "card" + (done(card.q) ? " done" : "") + (cards[cur] === card ? " focus" : "");
+
+function showPassage(q, box, n) {
+  const p = q.passages.find(p => String(p.n) === n);
+  box.dataset.open = n;
+  box.innerHTML = !n ? "" : p ? `<div class="psg"><b>[${p.n}] ${esc(p.source_type)}</b>\n${esc(p.text)}</div>`
+                              : `<div class="psg">no passage [${n}]</div>`;
+}
+
+function render(card) {
+  const {q, el} = card, show = revealed(q);
+  // a rebuilt card keeps the passages the reviewer had open
+  const openDetails = [...el.querySelectorAll("details")].map(d => d.open);
+  const openShown = [...el.querySelectorAll(".shown")].map(b => b.dataset.open || "");
+  setClass(card);
+  const sents = q.sentences.map(s => {
+    const mine = q.fields.filter(([f]) => f.startsWith(`s${s.i}.`));
+    const text = esc(s.text).replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, '<span class="cite">[$1]</span>');
+    return `<div class="sent"><div class="stext"><span class="n">${s.i + 1}</span>${text}</div>` +
+      `<div class="ctl">${mine.map(([f, o]) => group(card, f, o)).join("")}</div>` +
+      `<div class="shown" data-s="${s.i}"></div>` +
+      (show ? `<div class="llm">LLM: ${esc(q.reasons["s" + s.i])}</div>` : "") + "</div>";
+  }).join("");
+  const answerFields = q.fields.filter(([f]) => !f.startsWith("s"));
+  const left = q.fields.filter(([f]) => !(f in fin(q))).length;
+  el.innerHTML =
+    `<h2>${esc(q.qid)}. ${esc(q.question)}${q.blind ? '<span class="blind">blind</span>' : ""}</h2>` +
+    `<div class="topic"><b>Wants to know:</b> ${esc(q.description)}<br><b>Relevant if:</b> ${esc(q.narrative)}</div>` +
+    sents +
+    `<div class="answer-ctl"><div class="ctl">${answerFields.map(([f, o]) => group(card, f, o)).join("")}</div>` +
+    (show ? `<div class="llm">LLM, correct: ${esc(q.reasons.correct)}<br>LLM, other: ${esc(q.reasons.other)}</div>` : "") +
+    `</div><div class="bar">` +
+    (show ? `<button class="accept">Accept LLM for the ${left} undecided fields</button>` : `<span class="keys">blind: label every field to see the LLM</span>`) +
+    `<span class="keys">${q.fields.length - left} / ${q.fields.length} fields decided</span>` +
+    (clashes(q).length ? `<span class="warn">sentence ${clashes(q).join(", ")}: cited together is full but in some passage is no</span>` : "") +
+    `</div>` +
+    `<details><summary>The six passages the model saw</summary>` +
+    q.passages.map(p => `<div><b>[${p.n}] ${esc(p.source_type)}</b><div class="psg">${esc(p.text)}</div></div>`).join("") +
+    `</details><details><summary>Gold passages (${q.gold.length})</summary>` +
+    q.gold.map(g => `<div><b>${esc(g.chunk_id)}</b><div class="psg">${esc(g.text)}</div></div>`).join("") + `</details>`;
+  el.querySelectorAll("button.o").forEach(b => b.onclick = e => {
+    e.stopPropagation(); focus(cards.indexOf(card), false); setVal(card, b.dataset.f, b.dataset.v); });
+  el.querySelectorAll(".lab.link").forEach(l => l.onclick = e => {
+    e.stopPropagation();
+    const box = l.closest(".sent").querySelector(".shown");
+    showPassage(q, box, box.dataset.open === l.dataset.p ? "" : l.dataset.p);
+  });
+  el.querySelectorAll("details").forEach((d, i) => d.open = !!openDetails[i]);
+  el.querySelectorAll(".shown").forEach((b, i) => openShown[i] && showPassage(q, b, openShown[i]));
+  const acc = el.querySelector("button.accept");
+  if (acc) acc.onclick = e => { e.stopPropagation(); acceptLlm(card); };
+}
+
+function progress() {
+  const n = cards.filter(c => done(c.q)).length;
+  document.getElementById("progress").textContent = `${n} / ${cards.length} answers decided`;
+}
+
+function focus(i, scroll = true) {
+  const old = cards[cur];
+  cur = Math.max(0, Math.min(cards.length - 1, i));
+  if (old) setClass(old);
+  setClass(cards[cur]);
+  if (scroll) cards[cur].el.scrollIntoView({block: "start"});
+}
+
+function setVal(card, f, v) {
+  const q = card.q, open = q.blind && !revealed(q);
+  const put = (k, x) => {
+    if (open) (S.first[q.qid] = S.first[q.qid] || {})[k] = x;   // unaided label, for agreement
+    fin(q)[k] = x;
+  };
+  put(f, v);
+  if (f.endsWith(".cited") && v === "full") put(f.replace(".cited", ".grounded"), "yes");   // full support implies grounded
+  save();
+  render(card);
+  progress();
+}
+
+function acceptLlm(card) {
+  const q = card.q;
+  if (!revealed(q)) return;
+  q.fields.forEach(([f]) => { if (!(f in fin(q))) fin(q)[f] = q.llm[f]; });
+  save();
+  render(card);
+  progress();
+  const next = cards.findIndex((c, i) => i > cur && !done(c.q));
+  if (next >= 0) focus(next);
+}
+
+function exportJsonl() {
+  const judge = "human:" + DATA.author, lines = [];
+  for (const {q} of cards) {
+    const any = o => o && Object.keys(o).length > 0;
+    if (q.blind && revealed(q)) lines.push({qid: q.qid, judge, blind: true, labels: S.first[q.qid]});
+    if (any(S.final[q.qid])) lines.push({qid: q.qid, judge, blind: false, labels: S.final[q.qid]});
+  }
+  const left = cards.filter(c => !done(c.q)).length;
+  if (left && !confirm(`${left} answers still have undecided fields or a full / no clash. Export anyway?`)) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.map(l => JSON.stringify(l)).join("\n") + "\n"], {type: "application/jsonl"}));
+  a.download = `graded-review-${DATA.author}.jsonl`;
+  a.click();
+}
+
+document.getElementById("title").textContent = `Answer grades: ${DATA.author}`;
+const main = document.getElementById("main");
+for (const q of DATA.questions) {
+  const el = document.createElement("section");
+  main.appendChild(el);
+  const card = {q, el};
+  el.onclick = () => focus(cards.indexOf(card), false);
+  cards.push(card);
+}
+cards.forEach(render);
+progress();
+const firstOpen = cards.findIndex(c => !done(c.q));
+focus(firstOpen >= 0 ? firstOpen : 0);
+
+document.getElementById("export").onclick = exportJsonl;
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Enter") acceptLlm(cards[cur]);
+  else if (e.key === "j") focus(cur + 1);
+  else if (e.key === "k") focus(cur - 1);
+  else return;
+  e.preventDefault();
+});
+</script>
+</body>
+</html>
