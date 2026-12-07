@@ -1,0 +1,10 @@
+{
+ "date": "2026-12-06T23:01:16+00:00",
+ "commit": "a808ee6",
+ "gpu": "NVIDIA L4",
+ "model": "qwen3:8b",
+ "top_k": 6,
+ "oos_threshold": 0.6,
+ "chunks_sha256": "562cf8de497be3cf",
+ "questions": 75
+}

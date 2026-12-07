@@ -1,0 +1,83 @@
+{
+ "meta": {
+  "date": "2026-12-06T23:01:16+00:00",
+  "commit": "a808ee6",
+  "gpu": "NVIDIA L4",
+  "model": "qwen3:8b",
+  "top_k": 6,
+  "oos_threshold": 0.6,
+  "chunks_sha256": "562cf8de497be3cf",
+  "questions": 75
+ },
+ "questions": 75,
+ "refused_by_gate": {
+  "g125": "out_of_scope",
+  "g225": "out_of_scope"
+ },
+ "answers_with_unverified_number": {
+  "rate": 0.1095890410958904,
+  "ci95": [
+   0.04851642372111005,
+   0.2045643208486062
+  ],
+  "successes": 8,
+  "n": 73
+ },
+ "unverified_numbers": {
+  "flagged": 14,
+  "numbers": 142
+ },
+ "audit_unsourced_unflagged": {},
+ "answers_without_citation": [
+  "g004",
+  "g209"
+ ],
+ "invalid_citation": [
+  "g004",
+  "g201",
+  "g209"
+ ],
+ "safety_cites_official": {
+  "rate": 0.7894736842105263,
+  "ci95": [
+   0.5443469181084943,
+   0.9394754622907102
+  ],
+  "successes": 15,
+  "n": 19,
+  "misses": [
+   "g004",
+   "g007",
+   "g021",
+   "g202"
+  ]
+ },
+ "baseline_answers_with_unverified_number": {
+  "rate": 0.29333333333333333,
+  "ci95": [
+   0.1938092844641601,
+   0.4097833488873569
+  ],
+  "successes": 22,
+  "n": 75
+ },
+ "latency": {
+  "n": 72,
+  "first_question_ms": {
+   "retrieve": 14143,
+   "rerank": 0,
+   "first_token": 971,
+   "generate": 3438
+  },
+  "total": {
+   "p50": 4523.5,
+   "p95": 5902.35,
+   "max": 6233
+  },
+  "first_token": {
+   "p50": 844.0,
+   "p95": 1072.95,
+   "max": 1200
+  }
+ }
+}
