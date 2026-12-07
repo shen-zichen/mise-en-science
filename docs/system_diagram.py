@@ -1,7 +1,14 @@
+# Draws docs/system.{png,pdf,svg}. Needs matplotlib, which the app itself does not use:
+#   pip install matplotlib && python docs/system_diagram.py
+
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent   # write the figures next to this script, in docs/
 
 C_DATA = "#dcefe3"; C_MODEL = "#dbe7f7"; C_CODE = "#fde2c8"; C_UI = "#ececec"
 EDGE = "#333333"
@@ -73,7 +80,7 @@ for i, (c, t) in enumerate([(C_CODE, "enforced in code"), (C_MODEL, "model"), (C
     ax.add_patch(FancyBboxPatch((lx + i * 20, ly), 3, 2.4, boxstyle="round,pad=0.2", fc=c, ec=EDGE, lw=0.8))
     ax.text(lx + i * 20 + 4.2, ly + 1.2, t, va="center", fontsize=8.5)
 
-plt.savefig("/home/claude/fig/system.png", dpi=200, bbox_inches="tight")
-plt.savefig("/home/claude/fig/system.pdf", bbox_inches="tight")
-plt.savefig("/home/claude/fig/system.svg", bbox_inches="tight")
+plt.savefig(OUT / "system.png", dpi=200, bbox_inches="tight")
+plt.savefig(OUT / "system.pdf", bbox_inches="tight")
+plt.savefig(OUT / "system.svg", bbox_inches="tight")
 print("ok")
