@@ -1,7 +1,7 @@
 # Data cleaning and chunking (`ingest/`)
 
 `python ingest/chunking.py` turns the three raw sources into `data/chunks.jsonl`, one retrieval chunk per line.
-This page describes what the code does. Where it differs from the chunking table in `DECISIONS.md` §7, the
+This page describes what the code does. Where it differs from the first chunking plan, the
 code and this page are current (see the last section).
 
 ## Run it
@@ -55,7 +55,7 @@ of OCR text.
 
 ## Chunk format
 
-The fields are the frozen interface of `DECISIONS.md` §8:
+Each line of `data/chunks.jsonl` has these fields:
 
 ```json
 {"id": "PMC10024902_s3_c0", "text": "...", "source_url": "https://europepmc.org/article/PMC/PMC10024902",
@@ -197,9 +197,9 @@ Words over 60 characters (chemical names, URLs without `http`) are printed as a 
 Fixtures in `tests/fixtures/`: nine saved official pages, two cut-down PMC XML files (PMC10606517 sections,
 PMC10706749 Table 2) and a few `Posts.xml` rows.
 
-## Differences from `DECISIONS.md` §7
+## Differences from the first chunking plan
 
-The chunking table in `DECISIONS.md` §7 was written before this code. The code differs in these points:
+The first chunking plan was written before this code. The code differs in these points:
 
 - Size: a token budget (body up to 400 tokens, chunk at most 512 with the prefix) instead of word windows
   (Seasoned Advice 220 words with 40 overlap, Europe PMC 250 with 50). Overlap is one sentence, and only

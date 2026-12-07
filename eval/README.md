@@ -22,7 +22,7 @@ The chatbot is tested on the way people really type, and the graders still know 
 
 ## What happens after you send it
 
-1. A script collects the passages that the five retrieval configurations in DECISIONS §11 return for each `question` (about 16 per topic).
+1. A script collects the passages that the retrieval configurations in `eval/common.py` return for each `question` (about 16 per topic).
 2. An LLM (Claude) grades every passage 0 / 1 / 2 against the `description` and `narrative`, with a one-line reason and the sentence it relied on.
 3. Chen sends you a local HTML page with the grades for **your own topics** (double-click to open, nothing to install). Press Enter to accept the LLM grade, or 0 / 1 / 2 to change it. Expect about an hour for 25 topics. **Review due Sat 12/5, 12 noon.**
 4. On the same page, 2 of your topics, picked at random, come first **without** the LLM grades: you grade those passages yourself before you see the LLM's. This is how we measure how often the LLM agrees with a person; don't skip it.
@@ -36,7 +36,7 @@ Grades:
 | 1 | Partly relevant: right topic, but only background or a side point |
 | 0 | Not relevant |
 
-Passages graded 2 after your review become the `gold_chunk_ids` of the topic in `eval/gold.jsonl` (format in DECISIONS §8). `description`, `narrative` and `style` stay in the CSV.
+Passages graded 2 after your review become the `gold_chunk_ids` of the topic in `eval/gold.jsonl`. `description`, `narrative` and `style` stay in the CSV.
 
 The graders ask 1 easy question, 2 hard ones (length; too general, very specific, several questions in one) and 2 of their own choice. We also hand them 4 calibration questions, picked later from our `easy` topics that the system answers well.
 

@@ -5,7 +5,7 @@ A fully local RAG (retrieval-augmented generation) assistant that answers cookin
 CS 6120 Natural Language Processing, Northeastern University, Fall 2026.
 Team: Zichen Shen, Yun Xin, Zhaoming Chen.
 
-> **Status:** done for the course demo (December 2026). Ingestion, retrieval, generation with checks, the Streamlit app, and the Docker deployment on a GCP GPU VM all work end to end. The live demo at http://34.55.1.116:8501 is up during live grading only. Design decisions live in [`DECISIONS.md`](DECISIONS.md).
+> **Status:** done for the course demo (December 2026). Ingestion, retrieval, generation with checks, the Streamlit app, and the Docker deployment on a GCP GPU VM all work end to end. The live demo at http://34.55.1.116:8501 is up during live grading only.
 
 ---
 
@@ -210,7 +210,6 @@ Seasoned Advice is chunked per answer (question title + a short question excerpt
 ```text
 mise-en-science/
 ├── README.md
-├── DECISIONS.md                  # design decisions, interfaces, decision log
 ├── requirements.txt              # pinned Python dependencies
 ├── .python-version               # Python 3.12
 ├── docker-compose.yml            # app + qdrant + ollama
